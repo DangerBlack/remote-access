@@ -159,7 +159,7 @@ static void message(const Game *g, const char **title, const char **sub, int *co
         { "TRATTO TROPPO CORTO", "" }, { "FORMA SENZA PERNO", "IL PERNO REGGE SOLO LE BARRE" }, { "FORMA TROPPO SOTTILE", "" } };
     static const char *const libs[][2] = {
         { "GOMMA", "RIMBALZA E RIFLETTE" }, { "POLIMERO", "LEGGERO, FA DA SCUDO" }, { "METALLO", "PESA E CONDUCE" },
-        { "GHIACCIO", "SCIVOLA, TRASPARENTE AL LASER" }, { "AEROGEL", "SALE E TI PORTA SU" } };
+        { "GHIACCIO", "SI SCIOGLIE DA SOLO IN 12 SECONDI" }, { "AEROGEL", "FERMO UN SECONDO, POI SALE" } };
     const Level *lv = &levels[g->progress.sector];
     *title = *sub = "";
     *color = K_WHITE;

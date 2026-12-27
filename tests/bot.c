@@ -69,6 +69,9 @@ static void mirror(int e, int at) // aspetta la mira e le mette davanti uno spec
 }
 static void finish(void) { int t = n + 900; while (!g.won) { if (n > t) fail("uscita irraggiungibile"); Input in = steer((g.map_w - 4) * 8); in.jump_held = (n / 30) & 1; step(in); } }
 
+static void until(const bool *what, bool value, int at, int frames, const char *why);
+static void rush(int x, int frames, const char *why);
+static void leap(int from, int to);
 static void s01(void)
 {
     walk(100); bar(125, 155, 171, 155, 100); hop(148); bounce(150, 4); land(210); need(Y < 90, "cengia");
@@ -137,8 +140,8 @@ static void s07(void)
     need(g.group_on[0], "tre lucchetti"); pin(false); walk(388); hold(388, 40); clear();
     pick(M_AEROGEL); box(500, 100, 20, 14, 388); hold(388, 100); pick(M_RUBBER); bar(425, 150, 465, 150, 388); hop(445); bounce(445, 3); hold(500, 14);
     bar(500, 145, 555, 145, 520); bounce(535, 1); land(625); walk(640); hold(640, 30); clear();
-    pick(M_METAL); ball(675, 145, 13, 640); hold(640, 40); { int t = n + 500; while (!g.ent[3].on) { if (n > t) fail("la palla non arriva"); step(steer(720)); } }
-    pick(M_RUBBER); bar(650, 155, 690, 155, 620); hop(665); bounce(670, 5); land(725); need(Y < 100, "sul tunnel"); walk(740); hold(740, 10); mirror(4, 740);
+    walk(688); hold(688, 10); pick(M_METAL); box(716, 140, 24, 24, 688); hold(688, 20); pick(M_ICE); box(660, 145, 18, 18, 688); hold(688, 20); need(g.group_on[1] && g.group_on[2], "miccia e peso");
+    jump_to(765); rush(930, 300, "porta"); until(&g.group_on[1], false, 936, 800, "ghiaccio eterno"); hold(936, 5);
     finish();
 }
 static void launch(int stand, int px, int py, int size, int target) // peso sul lato opposto della leva
@@ -152,8 +155,7 @@ static void s08(void)
     walk(140); jump_to(216); launch(216, 172, 50, 24, 262); walk(280); clear(); walk(350); hold(350, 30);
     pick(M_METAL); pin(true); bar(388, 154, 452, 154, 350); pin(false); jump_to(440); launch(444, 396, 50, 24, 490);
     walk(515); clear(); walk(560); hold(560, 30); pick(M_METAL); box(620, 100, 24, 24, 560); hold(560, 50); jump_to(700);
-    pin(true); bar(691, 100, 741, 100, 700); hold(700, 50); need(g.group_on[0], "peso e circuito"); pin(false); jump_to(798); hold(798, 30); clear();
-    pick(M_METAL); pin(true); bar(836, 154, 900, 154, 798); pin(false); jump_to(888); launch(892, 844, 50, 24, 938); finish();
+    pin(true); bar(691, 100, 741, 100, 700); hold(700, 50); need(g.group_on[0], "peso e circuito"); pin(false);  finish();
 }
 static void s09(void)
 {
@@ -176,7 +178,7 @@ static void over(int x0, int x1, int y, int from, int times, int target) // supe
 {
     pin(false); pick(M_RUBBER); walk(from); hold(from, 30); bar(x0, y, x1, y, from); jump_to((x0 + x1) / 2); bounce((x0 + x1) / 2, times); land(target);
 }
-static void clear_rubber(void) { for (int i = 0; i < MAX_BODIES; i++) { Body *b = &g.world.body[i]; int x = FX_INT(b->pos.x) - g.cam_x; if (b->active && b->owned && b->material == M_RUBBER && x > 0 && x < 256) tap(x + g.cam_x, FX_INT(b->pos.y), X); } }
+
 static void s11(void)
 {
     pick(M_METAL); hold(40, 5); for (int i = 0; i < 2; i++) box(124 + i * 48, 145, 17, 17, 60);
@@ -192,9 +194,8 @@ static void s12(void)
 {
     jump_to(120); land(120); pick(M_ICE); box(164, 140, 18, 18, 120); box(220, 140, 18, 18, 120); hold(120, 40); need(g.group_on[0], "ghiaccio");
     pick(M_RUBBER); bar(140, 135, 196, 135, 120); jump_to(168); bounce(170, 2); hold(215, 10); bar(200, 135, 250, 135, 225); bounce(226, 2); land(272);
-    tap(188, 135, 272); tap(235, 135, 272); walk(304); bar(335, 155, 385, 155, 304); hop(355); bounce(360, 3); hold(400, 14);
-    land(430); clear_rubber(); walk(424); hold(422, 12); bar(437, 155, 462, 155, 422); jump_to(440); bounce(443, 5); land(480); need(Y < 125, "muro");
-    { int t = n + 200; while (X < 560) { if (n > t) fail("ghiaccio sciolto"); step(steer(580)); } } printf("  al ghiaccio restavano %d frame\n", g.world.body[0].timer); clear();
+    { int t = n + 200; while (X < 385) { if (n > t) fail("ghiaccio sciolto"); step(steer(405)); } } printf("  al ghiaccio restavano %d frame\n", g.world.body[0].timer); clear();
+    pick(M_RUBBER); bar(439, 155, 489, 155, 408); hop(459); bounce(464, 3); hold(504, 14); land(534); clear();
     pick(M_AEROGEL); walk(575); hold(575, 30); box(644, 100, 20, 14, 575); hold(575, 90); walk(656); mirror(5, 700); mirror(6, 790); clear(); finish();
 }
 static void s13(void)
@@ -203,16 +204,12 @@ static void s13(void)
     pick(M_METAL); ball(170, 36, 11, 70); { int t = n + 500; while (!g.group_on[0]) { if (n > t) fail("la palla non arriva"); step(steer(70)); } }
     tap(170, 139, 110); over(135, 175, 155, 110, 5, 215);
     walk(355); hold(355, 30); pick(M_METAL); clear(); box(452, 60, 24, 24, 355); hold(355, 50); need(g.ent[1].state == TURRET_DEAD, "schiacciata"); clear();
-    walk(580); hold(580, 40); pick(M_RUBBER); bar(682 - 24 * c, 128 - 24 * s, 682 + 24 * c, 128 + 24 * s, 590);
-    pick(M_METAL); ball(682, 34, 10, 590); { int t = n + 500; while (!g.group_on[2]) { if (n > t) fail("seconda palla"); step(steer(590)); } }
-    tap(682, 128, 620); over(642, 682, 155, 620, 5, 725); clear(); walk(800); finish();
+    finish();
 }
 static void s14(void)
 {
-    jump_to(120); land(120); pick(M_ICE); box(164, 140, 18, 18, 120); pick(M_METAL); pin(true); bar(152, 36, 200, 36, 120); hold(120, 30); need(g.group_on[0], "ghiaccio e circuito");
-    pin(false); pick(M_RUBBER); bar(136, 135, 192, 135, 120); jump_to(160); bounce(165, 2); land(240); { int t = n + 300; while (X < 325) { if (n > t) fail("porta"); step(steer(345)); } }
-    walk(350); hold(350, 30); clear(); pick(M_METAL); pin(true); bar(388, 154, 452, 154, 350); pin(false); jump_to(440); launch(444, 396, 50, 24, 490);
-    walk(515); clear(); mirror(4, 545); walk(700); mirror(7, 778); walk(750);
+    walk(240); walk(190); pick(M_METAL); box(164, 140, 24, 24, 190); pin(true); bar(196, 100, 246, 100, 190); pin(false); hold(190, 30); pick(M_ICE); box(108, 145, 18, 18, 190); hold(190, 20); need(g.group_on[0] && g.group_on[1], "miccia e circuito");
+    leap(320, 362); rush(404, 300, "porta"); until(&g.group_on[0], false, 412, 800, "ghiaccio eterno"); hold(412, 5); walk(508); rush(665, 180, "corsa"); walk(700); mirror(8, 778); clear(); walk(750);
     pick(M_METAL); box(780, 145, 17, 17, 750); bar(797, 160, 857, 160, 750); hold(750, 40); need(g.group_on[2], "kernel"); finish();
 }
 static void poly(int cx, int cy, int k, const int (*p)[2], int at) // tratto chiuso con k vertici

@@ -44,8 +44,8 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 | Polimero | leggero | copertura che si rompe | basso |
 | Gomma | rimbalza | riflette i proiettili | medio |
 | Metallo | pesante, conduce corrente | scudo solido, schiaccia | alto |
-| Ghiaccio | scivola, si scioglie | copertura temporanea | basso |
-| Aerogel | sale piano | copertura mobile, fragile | alto |
+| Ghiaccio | si scioglie da solo in 12 s (il nucleo chiaro si consuma), scivola | copertura temporanea | basso |
+| Aerogel | fermo un secondo, poi sale piano | copertura mobile, fragile | alto |
 
 ## Nemici (tutti fissi)
 
@@ -58,6 +58,7 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 - **Pulsanti a peso**: arancio (basta poco) o rossi (serve metallo). Aprono solo finché premuti.
 - **Terminali**: corpi di metallo a contatto chiudono il circuito, anche in catena.
 - **Raggio e ricevitore**: il ghiaccio è trasparente, tutto il resto blocca.
+- **Miccia di ghiaccio** (`HOT_LASER`, settori 7 e 14): il pulsante apre una porta e accende un raggio più avanti; si passa solo quando il ghiaccio si scioglie. Il ghiaccio deve restare **fuori schermo** (almeno 224 px più indietro del bordo della porta, perché col pennino appoggiato la telecamera non segue), altrimenti basta toccarlo. Un secondo peso che deve restare impedisce di usare SELECT.
 - **Membrana**: ferma il personaggio, non gli oggetti né i proiettili.
 - **Zona viola**: non ci si compila, ma gli oggetti possono entrarci.
 - Una porta si apre quando tutti gli attivatori del suo gruppo sono accesi.
@@ -113,6 +114,7 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 - Lo specchio non deve essere il finale di ogni settore. Una torretta non deve vedere il giocatore dove lui non può difendersi.
 
 ## Settori misti
+- Non ripetere una stanza senza cambiarne la regola: tolti i doppioni da 7 (tunnel), 8 (seconda leva da costruire), 13 (seconda sponda), 14 (raggio col ghiaccio e catapulta). Restano simili: catapulte in 8, 27 e 30; raggio col ghiaccio in 5, 12 e 29; ascensori di aerogel in 6, 25 e 29; sponde in 13, 20 e 21.
 11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
 Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.
 

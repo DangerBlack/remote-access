@@ -207,6 +207,10 @@ static void draw_bodies(const Game *g)
             shape(b, 0, c);
             if (b->hh > FX(4)) shape(b, -FX(2), dim(c, b->owned && b->hp ? 2 + b->hp : clear ? 5 : 4)); // il bordo resta chiaro
         }
+        if (b->material == M_ICE && b->owned) { // il nucleo chiaro si consuma: quanto resta prima che si sciolga
+            int32_t core = b->hh < b->hw ? b->hh : b->hw;
+            alpha(26, 20 + i); shape(b, -(FX(2) + (int32_t)((int64_t)core * (ICE_FRAMES - b->timer) / ICE_FRAMES)), C_PLAYER);
+        }
         alpha(31, 2);
         Vec v[MAX_SIDES];
         body_outline(b, v);

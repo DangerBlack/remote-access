@@ -89,7 +89,7 @@ static void set_material(Body *b, int m)
     b->material = m; b->hp = materials[m].hp;
     b->friction = materials[m].friction; b->bounce = materials[m].bounce;
     if (m == M_ICE) b->timer = ICE_FRAMES;
-    if (m == M_AEROGEL) b->gravity = 0;
+    if (m == M_AEROGEL) { b->gravity = 0; b->timer = HOVER_FRAMES; }
 }
 
 void game_init(Game *g, Progress progress)
@@ -316,7 +316,8 @@ static void update_bodies(Game *g)
         Body *b = &g->world.body[i];
         if (!b->active) continue;
         if (b->flash) b->flash--;
-        if (b->material == M_AEROGEL && b->inv_m && b->vel.y > -V16(0.7)) b->vel.y -= V16(0.08); // sale piano
+        if (b->material == M_AEROGEL && b->timer > 0) { b->timer--; b->vel = (Vec){ 0, 0 }; b->w = 0; } // un secondo fermo, per salirci
+        else if (b->material == M_AEROGEL && b->inv_m && b->vel.y > -V16(0.7)) b->vel.y -= V16(0.08); // poi sale piano
         if (b->material == M_AEROGEL && b->vel.y < -V16(0.7)) b->vel.y = -V16(0.7);
         if (b->material == M_ICE && b->owned && --b->timer <= 0) { remove_body(g, b); continue; }
         Vec lo, hi;
@@ -392,9 +393,9 @@ static void update_turret(Game *g, Entity *e)
 static void update_laser(Game *g, Entity *e)
 {
     static const int8_t dirs[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
-    int dx = dirs[e->dir][0], dy = dirs[e->dir][1];
+    int dx = dirs[e->dir & 3][0], dy = dirs[e->dir & 3][1];
     e->pos2 = e->pos;
-    e->on = !(g->group_used[e->group] && g->group_on[e->group]);
+    e->on = (g->group_used[e->group] && g->group_on[e->group]) == (e->dir >> 2); // dir + 4: acceso finché il gruppo è attivo
     if (!e->on) return;
     // Primo ostacolo del livello, poi il corpo più vicino lungo il raggio.
     int tx = FX_INT(e->pos.x) >> 3, ty = FX_INT(e->pos.y) >> 3, n = 0;

@@ -61,7 +61,16 @@ int main(void)
     }
     start(24); g.pos = (Vec){ FX(600), FX(160) }; idle(60); game_update(&g, &(Input){ .right = true }); int d0 = g.deaths; for (int i = 0; i < 200; i++) game_update(&g, &(Input){ .right = true }); check(g.deaths > d0 || g.pos.x < FX(570), "settore 24: chi arriva tardi torna al checkpoint");
     start(12); put_bar(0, M_POLYMER, 160, 160, 224, 160, false); idle(200); check(!g.group_on[0], "settore 12: una barra piatta non sostituisce il ghiaccio");
-    start(14); put_bar(0, M_POLYMER, 150, 160, 190, 160, false); put_bar(1, M_METAL, 152, 36, 200, 36, true); idle(200); check(!g.group_on[0], "settore 14: idem");
+    for (int s = 7; s <= 14; s += 7) for (int m = 0; m < 2; m++) { // la miccia: solo ciò che si scioglie spegne il raggio
+        start(s); int x = s == 7 ? 660 : 108; put_bar(0, m ? M_ICE : M_METAL, x - 10, 164, x + 10, 164, false); g.world.body[0].timer = ICE_FRAMES; int k = s == 7;
+        idle(60); bool lit = g.group_on[k]; idle(700); check(lit && g.group_on[k] == !m, m ? "il ghiaccio libera il pulsante da solo" : "il metallo lo tiene premuto per sempre");
+    }
+    for (int s = 7; s <= 14; s += 7) { // oltre la porta il ghiaccio è fuori schermo, anche camminando col pennino appoggiato (la telecamera resta indietro)
+        start(s); int k = s == 7, edge = 0, door = 0;
+        for (int i = 0; i < MAX_ENTITIES; i++) if (g.ent[i].type == E_PLATE && g.ent[i].group == k) edge = FX_INT(g.ent[i].pos.x) - 4 + g.ent[i].w * TILE;
+        for (int x = 0; x < g.map_w; x++) if (g.map[10][x] == T_DOOR + k) door = (x + 1) * TILE;
+        printf("  settore %d: margine fuori schermo %d px\n", s, door - (SCREEN_W - 32) - edge); check(door - (SCREEN_W - 32) - edge >= 24, "il ghiaccio non si può toccare da oltre la porta");
+    }
     start(20); put_bar(0, M_METAL, 422, 54, 408, 109, false); idle(400); check(!g.group_on[1], "settore 20: una barra ripida non arriva al pulsante");
     return bad != 0;
 }

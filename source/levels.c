@@ -7,6 +7,7 @@
 #define SOFT_TURRET(x, y, g) { OP_ENTITY, x, y, 0, 0, E_TURRET, g, 1 } // senza corazza: si può schiacciare
 #define JAM(x, x2, mask) { OP_JAM, x, 0, x2, 0, 0, 0, mask }
 #define LASER(x, y, dir, g) { OP_ENTITY, x, y, 0, 0, E_LASER, g, dir }
+#define HOT_LASER(x, y, dir, g) LASER(x, y, (dir) + 4, g) // acceso finché il gruppo è attivo
 #define PLATE(x, y, w, quarters, g) { OP_ENTITY, x, y, w, 0, E_PLATE, g, quarters }
 #define TERMINALS(x, y, x2, y2, g) { OP_ENTITY, x, y, x2, y2, E_TERMINALS, g, 0 }
 #define RECEIVER(x, y, g) { OP_ENTITY, x, y, 0, 0, E_RECEIVER, g, 0 }
@@ -104,14 +105,15 @@ static const LevelItem s07[] = {
     DOOR(38, 2, 39, 20, 0), CHECK(43, 20),
     // Fossa lunga, laser dal soffitto e colonna protetta.
     FILL(50, 22, 75, 23, T_HAZARD), FILL(50, 21, 75, 21, T_EMPTY), FILL(59, 2, 60, 21, T_READONLY), LASER(62, 1, DOWN, 5), CHECK(78, 20),
-    // Tunnel con membrana e torretta di guardia.
-    FILL(88, 12, 101, 16, T_SOLID), FILL(99, 17, 101, 20, T_SOLID), FILL(88, 17, 88, 20, T_FIELD), FILL(89, 17, 98, 20, T_READONLY),
-    PLATE(95, 21, 4, 10, 1), TURRET(110, 7, 1), DOOR(116, 2, 117, 20, 1), GOAL(122, 20),
+    // Il ghiaccio come miccia: apre la porta ma accende il raggio dopo. Si passa quando si scioglie, e il peso deve restare.
+    // La porta è lontana: da lì il ghiaccio non è più inquadrato, e non lo si può cancellare a mano.
+    PLATE(81, 21, 3, 1, 1), PLATE(88, 21, 3, 12, 2), FILL(100, 2, 100, 20, T_SCAN), FILL(101, 2, 126, 20, T_READONLY), DOOR(113, 2, 114, 20, 1),
+    HOT_LASER(119, 1, DOWN, 1), LASER(121, 1, DOWN, 2), GOAL(123, 20), // raggi, non porte: chi sbaglia torna al checkpoint
     RAM(94, 6), END
 };
 
 static const LevelItem s08[] = {
-    SHELL(128), START(4, 21), FLOOR(1, 126), JAM(0, 127, 1 << M_RUBBER | 1 << M_AEROGEL),
+    SHELL(112), START(4, 21), FLOOR(1, 110), JAM(0, 111, 1 << M_RUBBER | 1 << M_AEROGEL),
     // Introduce: leva già pronta, si disegna solo il peso sul lato sinistro.
     SEESAW(20, 19, 68, M_METAL), FILL(25, 2, 33, 18, T_READONLY), FILL(29, 15, 33, 20, T_SOLID), CHECK(32, 14), FILL(34, 15, 36, 20, T_SOLID),
     // Verifica: la leva la costruisci tu, sotto la zona protetta.
@@ -119,8 +121,7 @@ static const LevelItem s08[] = {
     // Varia: qui la leva regge un peso, e serve tenerla giù per scoprire il pulsante.
     PLATE(76, 21, 3, 12, 0), CRATE(80, 18, 24, 24, M_POLYMER), TERMINALS(86, 12, 92, 12, 0),
     DOOR(97, 2, 98, 20, 0), CHECK(101, 20),
-    // Combina: costruisci la leva e lanciati, senza aiuti.
-    FILL(108, 2, 119, 13, T_READONLY), FILL(114, 15, 119, 20, T_SOLID), GOAL(123, 20),
+    GOAL(106, 20),
     RAM(62, 4), END
 };
 
@@ -166,36 +167,34 @@ static const LevelItem s12[] = {
     SHELL(128), START(4, 21), FLOOR(1, 126),
     // Il ghiaccio tiene il pulsante senza fermare il raggio, ma si scioglie: poi si corre.
     FILL(14, 18, 15, 20, T_SOLID), LASER(15, 20, RIGHT, 5), PLATE(19, 21, 3, 1, 0), PLATE(26, 21, 3, 1, 0), FILL(33, 18, 34, 20, T_SOLID), RECEIVER(33, 20, 0),
-    FILL(41, 22, 48, 23, T_HAZARD), FILL(41, 21, 48, 21, T_EMPTY), FILL(58, 16, 61, 20, T_SOLID), DOOR(66, 2, 67, 20, 0), CHECK(71, 20),
+    DOOR(44, 2, 45, 20, 0), CHECK(49, 20), FILL(54, 22, 61, 23, T_HAZARD), FILL(54, 21, 61, 21, T_EMPTY), CHECK(71, 20),
     // Due torrette in fila dietro un raggio dal soffitto.
     LASER(80, 1, DOWN, 5), CHECK(82, 20), TURRET(104, 14, 1), TURRET(112, 6, 1), DOOR(114, 2, 115, 20, 1), GOAL(121, 20),
     RAM(83, 5), END
 };
 
 static const LevelItem s13[] = {
-    SHELL(128), START(4, 21), FLOOR(1, 126),
+    SHELL(88), START(4, 21), FLOOR(1, 86),
     // Una palla di metallo, una sponda di gomma e una fossa in mezzo. Tu passi di sopra.
     FILL(24, 9, 46, 9, T_SOLID), FILL(24, 10, 24, 20, T_FIELD), FILL(25, 10, 44, 20, T_READONLY),
     FILL(27, 21, 31, 21, T_EMPTY), FILL(27, 22, 31, 23, T_HAZARD), FILL(45, 10, 46, 20, T_SOLID), PLATE(35, 21, 10, 9, 0),
     DOOR(24, 2, 25, 8, 0), CHECK(42, 8),
     // Dall'alto si schiaccia, dal basso si riflette.
     SOFT_TURRET(56, 19, 1), DOOR(66, 2, 67, 20, 1), CHECK(71, 20),
-    // Stessa sponda, fossa più larga: contano altezza di caduta e angolo.
-    FILL(88, 10, 88, 20, T_FIELD), FILL(88, 9, 104, 9, T_SOLID), FILL(89, 10, 102, 20, T_READONLY), FILL(91, 21, 96, 21, T_EMPTY), FILL(91, 22, 96, 23, T_HAZARD),
-    FILL(103, 10, 104, 20, T_SOLID), PLATE(97, 21, 6, 9, 2), DOOR(88, 2, 89, 8, 2), CHECK(100, 8), GOAL(122, 20),
+    GOAL(82, 20),
     RAM(80, 4), END
 };
 
 static const LevelItem s14[] = {
     SHELL(128), START(4, 21), FLOOR(1, 126),
-    // Ghiaccio nel raggio e circuito sospeso, poi si vola oltre prima che si sciolga.
-    FILL(14, 18, 15, 20, T_SOLID), LASER(15, 20, RIGHT, 5), PLATE(19, 21, 3, 1, 0), FILL(29, 18, 30, 20, T_SOLID), RECEIVER(29, 20, 0), TERMINALS(19, 4, 24, 4, 0),
-    DOOR(36, 2, 37, 20, 0), CHECK(40, 20),
-    // Catapulta da costruire, con una torretta che aspetta dall'altra parte.
-    JAM(41, 57, 1 << M_RUBBER | 1 << M_AEROGEL), FILL(52, 2, 57, 13, T_READONLY), FILL(41, 12, 57, 18, T_READONLY), FILL(58, 15, 65, 20, T_SOLID), TURRET(76, 6, 1), DOOR(80, 2, 81, 20, 1), CHECK(84, 20),
+    // La miccia di ghiaccio, con un circuito sospeso che deve reggere fino in fondo.
+    PLATE(12, 21, 3, 1, 0), PLATE(19, 21, 3, 12, 1), TERMINALS(24, 12, 30, 12, 1), FILL(38, 2, 38, 20, T_SCAN), FILL(39, 2, 79, 20, T_READONLY),
+    FILL(41, 22, 44, 23, T_HAZARD), FILL(41, 21, 44, 21, T_EMPTY), DOOR(48, 2, 49, 20, 0), HOT_LASER(55, 1, DOWN, 0), LASER(58, 1, DOWN, 1),
+    // Poi a mani vuote, di corsa.
+    BUTTON(62, 21, 3, 6, 3), FILL(70, 18, 71, 20, T_SOLID), DOOR(80, 2, 81, 20, 3), CHECK(84, 20),
     // Oltre lo scanner si arriva a mani vuote: specchio, peso e circuito con la stessa memoria.
     FILL(90, 2, 90, 20, T_SCAN), PLATE(96, 21, 3, 12, 2), TERMINALS(100, 20, 106, 20, 2), TURRET(112, 6, 2), DOOR(116, 2, 117, 20, 2), GOAL(122, 20),
-    RAM(69, 4), END
+    RAM(33, 5), END
 };
 
 // ---- Parte seconda: impianti. Il gioco ti passa gli oggetti, e spesso ti toglie il pennino.
@@ -391,14 +390,14 @@ const Level levels[] = {
     { "METALLO", "PESA E CONDUCE", "PULSANTI ROSSI: SERVE MASSA", 128, s03, 3, 0 },
     { "PERNO", "FISSA E FAI RUOTARE", "LA BARRA RESTA SOSPESA", 128, s04, 7, 0 },
     { "GHIACCIO", "IL TEMPO SCORRE", "IL GHIACCIO SI SCIOGLIE", 128, s05, 7, 1 },
-    { "AEROGEL", "LEGGERO COME L'ARIA", "SALTACI SOPRA PRIMA CHE SALGA", 128, s06, 15, 1 },
-    { "NUCLEO", "TUTTO INSIEME", "", 128, s07, 31, 1 },
-    { "CATAPULTA", "UN PESO SU UN LATO", "TU SULL'ALTRO", 128, s08, 31, 1 },
+    { "AEROGEL", "LEGGERO COME L'ARIA", "ASPETTA UN SECONDO, POI SALE", 128, s06, 15, 1 },
+    { "NUCLEO", "TUTTO INSIEME", "CIO' CHE SI SCIOGLIE LASCIA ANDARE", 128, s07, 31, 1 },
+    { "CATAPULTA", "UN PESO SU UN LATO", "TU SULL'ALTRO", 112, s08, 31, 1 },
     { "CATENA", "UN PEZZO NON BASTA", "CONTATTO DOPO CONTATTO", 128, s09, 31, 1 },
     { "FILTRO", "COSA PASSA E COSA NO", "", 128, s10, 31, 1 },
     { "ECONOMIA", "LA MEMORIA E' POCA", "PICCOLO PUO' BASTARE", 128, s11, 31, 1 },
     { "STAFFETTA", "PREPARA, POI CORRI", "IL GHIACCIO NON ASPETTA", 128, s12, 31, 1 },
-    { "FLIPPER", "UNA SPONDA DI GOMMA", "MANDA LA PALLA DI LA'", 128, s13, 31, 1 },
+    { "FLIPPER", "UNA SPONDA DI GOMMA", "MANDA LA PALLA DI LA'", 88, s13, 31, 1 },
     { "KERNEL", "TUTTO QUELLO CHE SAI", "", 128, s14, 31, 1 },
     { "EROGATORE", "PREMI IL PULSANTE", "RIPREMI PER RICHIAMARE LA PALLA", 118, s15, 31, 1 },
     { "RAMPA", "DISEGNA UN TRIANGOLO", "E FALLA ROTOLARE", 116, s16, 31, 1 },
