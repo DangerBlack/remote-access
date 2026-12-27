@@ -1,0 +1,117 @@
+# Design (titolo da definire)
+
+Gioco di esplorazione ed enigmi fisici per Nintendo DS (homebrew, flashcard R4).
+
+## Premessa
+
+Sei un netrunner intrappolato nella simulazione di un impianto reale. Non disegni:
+**compili materia**. Col pennino tracci una forma, il sistema la materializza nel
+materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che scendi.
+
+## Pilastri
+
+1. **Forma × materiale**: poche regole, molte combinazioni.
+2. **Ogni materiale apre strade nuove**, non è una versione migliore del precedente.
+3. **Mai bloccati**: la memoria si recupera sempre cancellando.
+4. **Tempo reale**: il gioco non si ferma mentre tracci.
+
+## Regole
+
+| Regola | Valore | Nella finzione |
+|---|---|---|
+| Memoria | riserva fissa, recuperata interamente cancellando | memoria disponibile |
+| Forme attive | massimo 8 | limite di processi |
+| Morte | ritorno immediato al checkpoint, nessuna vita | ripristino da backup |
+| Zone non disegnabili | sì, segnalate a schermo | settori in sola lettura |
+| Sblocchi | nuovi materiali | librerie rubate |
+
+- Il tratto diventa una forma pulita. Non si compila sopra il personaggio.
+- Mondo unico a zone collegate (per ora: settori in sequenza, con mappa).
+
+## Forme
+
+| Forma | Ruolo |
+|---|---|
+| Barra | ponte, rampa, (di gomma) tappeto elastico |
+| Cubo | peso, gradino |
+| Cerchio | rotola, trasporta |
+| Perno | fissa una barra e la trasforma in leva |
+
+## Materiali
+
+| Materiale | Proprietà | Contro le torrette | Costo |
+|---|---|---|---|
+| Polimero | leggero | copertura che si rompe | basso |
+| Gomma | rimbalza | riflette i proiettili | medio |
+| Metallo | pesante, conduce corrente | scudo solido, schiaccia | alto |
+| Ghiaccio | scivola, si scioglie | copertura temporanea | basso |
+| Aerogel | sale piano | copertura mobile, fragile | alto |
+
+## Nemici (tutti fissi)
+
+- **Torretta**: ti vede, mira circa 1 s, spara. Si blocca, si schiaccia o le si rimanda il colpo.
+- **Laser**: fascio continuo, da interrompere con un oggetto.
+- **Scanner**: cancella le forme che attraversa.
+
+## Meccanismi
+
+- **Pulsanti a peso**: arancio (basta poco) o rossi (serve metallo). Aprono solo finché premuti.
+- **Terminali**: corpi di metallo a contatto chiudono il circuito, anche in catena.
+- **Raggio e ricevitore**: il ghiaccio è trasparente, tutto il resto blocca.
+- **Membrana**: ferma il personaggio, non gli oggetti né i proiettili.
+- **Zona viola**: non ci si compila, ma gli oggetti possono entrarci.
+- Una porta si apre quando tutti gli attivatori del suo gruppo sono accesi.
+
+## Comandi
+
+| Azione | Comando |
+|---|---|
+| Muoversi | croce sinistra/destra, oppure Y/A |
+| Saltare | croce su, X o B |
+| Materiale precedente / successivo | L / R, oppure tocco sulla barra in alto |
+| Perno | croce giù, oppure tocco |
+| Compilare | tratto aperto: barra; tratto chiuso: cubo o cerchio |
+| Cancellare | tocco su una forma; SELECT o X rossa: tutte |
+| Mappa dei settori | START |
+
+La barra di gomma resta dove la tracci; le altre cadono, a meno che non abbiano il perno.
+
+## Stato (2026-12-27)
+
+Quattordici settori: gomma, polimero, metallo, perno, ghiaccio, aerogel, nucleo, catapulta, catena, filtro, economia, staffetta, flipper, kernel.
+Dal secondo in poi ognuno ha un bonus da +16 di memoria. Un bot li completa tutti, anche nella ROM dentro l'emulatore:
+dimostra che sono risolvibili, non che siano divertenti o della difficoltà giusta.
+
+## Regole per i settori
+
+- Ogni settore introduce un'idea al sicuro, la verifica, la varia e infine la combina.
+- Un enigma deve avere almeno una soluzione provata dal bot; le soluzioni alternative vanno bene.
+- La telecamera sta ferma mentre si disegna; pausa e scossa dello schermo solo per i colpi importanti.
+- CPU: massimo due terzi del frame con otto forme ammucchiate (`tests/stress.py`, settore 90).
+
+## Prossime tappe
+
+1. Prova sulla console: fluidità con molti oggetti, precisione del disegno, difficoltà.
+2. Salvataggio su SD (richiede DLDI: da provare con cautela). Fino ad allora il menu apre tutto.
+3. Altri settori: per qualche ora di gioco ne servono indicativamente 30-40.
+4. Mondo collegato al posto della sequenza, musica, trama, scanner mobili, piattaforme.
+
+## Vincoli tecnici
+
+- 4 MB di RAM, ARM9 a 67 MHz senza FPU: matematica in virgola fissa.
+- `source/game.c`, `physics.c`, `levels.c` e `hud.c` non dipendono dal DS e si provano sul PC.
+- Il formato della ROM (vedi `Makefile`) è quello che parte sulla R4: non cambiarlo senza prova.
+- Nessun accesso alla SD finché non ci sono i salvataggi.
+
+## Regole nate dalle review avversarie
+- **Materiali disturbati** (`JAM`): in alcune stanze certi materiali non si compilano; l'icona è barrata. Serve a impedire che la gomma risolva tutto.
+- Le porte non restano incastrate: chiudendosi cancellano le forme. Non si disegna sulle porte.
+- I pulsanti rossi (peso oltre 2) contano solo il metallo. La barretta sotto ogni pulsante mostra il carico; conta anche ciò che è impilato.
+- Le torrette sono corazzate dall'alto, salvo `SOFT_TURRET`, e mirano solo se sono inquadrate.
+- Librerie e perno si raccolgono a qualunque altezza: non si possono saltare.
+- Rinascendo, le forme sul checkpoint vengono cancellate e il tratto in corso si annulla.
+- Lo specchio non deve essere il finale di ogni settore. Una torretta non deve vedere il giocatore dove lui non può difendersi.
+
+## Settori misti
+11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
+Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.

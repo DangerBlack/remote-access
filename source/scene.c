@@ -1,0 +1,341 @@
+// Schermo di gioco: poligoni 2D disegnati con l'hardware 3D.
+#include "scene.h"
+#include <gl2d.h>
+#include <nds.h>
+
+#define C_SOLID  RGB15(4, 6, 10)
+#define C_EDGE   RGB15(14, 22, 27)
+#define C_RUBBER RGB15(31, 12, 22)
+#define C_PLAYER RGB15(29, 31, 31)
+#define C_DANGER RGB15(31, 6, 5)
+#define C_SHOT   RGB15(31, 28, 10)
+
+enum { MAX_PARTICLES = 48, TRAIL = 6 };
+typedef struct { Vec pos, vel; int life; u16 color; } Particle;
+static Particle particles[MAX_PARTICLES];
+static Vec trail[TRAIL], last_pos, last_bullet;
+static int next_particle, tick, shake, cam;
+static const u16 colors[M_COUNT] = { RGB15(31, 12, 22), RGB15(12, 20, 31), RGB15(20, 21, 23), RGB15(16, 30, 31), RGB15(24, 18, 31) };
+static u32 seed = 1;
+
+static int rnd(int n) { seed = seed * 1664525 + 1013904223; return (seed >> 16) % n; }
+static void burst(Vec at, int n, int speed, u16 color)
+{
+    while (n--) {
+        particles[next_particle] = (Particle){ at, { (rnd(2001) - 1000) * speed * 4, (rnd(2001) - 1000) * speed * 4 }, 14 + rnd(14), color };
+        next_particle = (next_particle + 1) % MAX_PARTICLES;
+    }
+}
+
+void scene_update(const Game *g)
+{
+    tick++;
+    if (shake) shake--;
+    u32 e = g->events;
+    Vec feet = { g->pos.x, g->pos.y + FX(8) };
+    if (e & EV_BOUNCE) burst(feet, 8, 1, C_RUBBER);
+    if (e & EV_JUMP) burst(feet, 3, 1, C_EDGE);
+    if (e & EV_SHOOT) { for (int i = 0; i < MAX_ENTITIES; i++) if (g->ent[i].type == E_TURRET && g->ent[i].state == TURRET_COOLDOWN && g->ent[i].timer == 90) burst(g->ent[i].pos, 5, 1, C_SHOT); };
+    if (e & EV_REFLECT) burst(last_bullet, 10, 2, C_PLAYER);
+    if (e & EV_DEATH) { burst(last_pos, 24, 2, C_PLAYER); shake = 10; }
+    if (e & EV_TURRET_DEAD) {
+        for (int i = 0; i < MAX_ENTITIES; i++) if (g->ent[i].type == E_TURRET && g->ent[i].state == TURRET_DEAD && !g->ent[i].timer) burst(g->ent[i].pos, 32, 3, C_DANGER);
+        shake = 16;
+    }
+    if (e & EV_PICKUP) burst(g->pos, 24, 2, RGB15(31, 31, 16));
+    if (e & EV_BUILD) shake = shake ? shake : 2;
+    if (e & EV_CHECKPOINT) burst(g->pos, 12, 1, RGB15(8, 30, 14));
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        Particle *p = &particles[i];
+        if (!p->life) continue;
+        p->life--;
+        p->pos.x += p->vel.x; p->pos.y += p->vel.y;
+        p->vel.y += FX(0.08);
+    }
+    if (e & EV_DEATH) for (int i = 0; i < TRAIL; i++) trail[i] = g->pos;
+    if (tick % 3 == 0) {
+        for (int i = TRAIL - 1; i; i--) trail[i] = trail[i - 1];
+        trail[0] = g->pos;
+    }
+    last_pos = g->pos;
+    for (int i = 0; i < MAX_BULLETS; i++) if (g->bullets[i].active) last_bullet = g->bullets[i].pos;
+}
+
+static void alpha(int a, int id) { glPolyFmt(POLY_ALPHA(a) | POLY_CULL_NONE | POLY_ID(id)); }
+static void box(int x, int y, int w, int h, int c) { glBoxFilled(x, y, x + w - 1, y + h - 1, c); }
+
+static void segment(Vec a, Vec b, Vec dir, int half, int color)
+{
+    int nx = FX_INT(-dir.y * half + FX(0.5)), ny = FX_INT(dir.x * half + FX(0.5));
+    int ax = FX_INT(a.x) - cam, ay = FX_INT(a.y), bx = FX_INT(b.x) - cam, by = FX_INT(b.y);
+    glTriangleFilled(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, color);
+    glTriangleFilled(ax + nx, ay + ny, bx - nx, by - ny, ax - nx, ay - ny, color);
+}
+
+static void draw_background(void)
+{
+    // Due griglie che scorrono a velocità diverse danno profondità.
+    alpha(31, 1);
+    for (int x = -(cam / 4) % 32; x < SCREEN_W; x += 32) if (x >= 0) box(x, 0, 1, SCREEN_H, RGB15(2, 3, 6));
+    for (int y = 16; y < SCREEN_H; y += 32) box(0, y, SCREEN_W, 1, RGB15(2, 3, 6));
+    for (int i = 0; i < 7; i++) {
+        int x = (i * 83 - cam / 2) % 336;
+        if (x < -40) x += 336;
+        int h = 24 + i * 37 % 60;
+        box(x, 40 + i * 53 % 70, 14 + i * 11 % 20, h, RGB15(2, 3, 5));
+    }
+}
+
+static void draw_map(const Game *g)
+{
+    static const u16 door_colors[MAX_GROUPS] = { RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10), RGB15(20, 10, 26), RGB15(24, 24, 24) };
+    int x0 = cam / TILE, x1 = x0 + SCREEN_W / TILE;
+    if (x0 < 0) x0 = 0;
+    if (x1 >= g->map_w) x1 = g->map_w - 1;
+    for (int y = 0; y < MAP_H; y++)
+        for (int x = x0; x <= x1;) {
+            int t = g->map[y][x], start = x;
+            while (x <= x1 && g->map[y][x] == t) x++;
+            int sx = start * TILE - cam, w = (x - start) * TILE, sy = y * TILE;
+            bool first = y == 0 || g->map[y - 1][start] != t;
+            switch (t) {
+            case T_SOLID: box(sx, sy, w, 8, C_SOLID); break;
+            case T_EMPTY: break;
+            case T_READONLY: if ((y * TILE + tick / 4) % 16 < 8) box(sx, sy, w, 1, RGB15(13, 7, 20)); break;
+            case T_FIELD: box(sx + ((y + tick / 8) & 3) * 2, sy, 1, 8, RGB15(20, 24, 31)); box(sx + w - 1 - ((y + tick / 8) & 3) * 2, sy, 1, 8, RGB15(10, 14, 24)); break;
+            case T_GRATE: for (int i = 0; i < w; i += 4) box(sx + i, sy, 1, 8, RGB15(12, 15, 18)); box(sx, sy + 3, w, 1, RGB15(12, 15, 18)); break;
+            case T_SCAN: box(sx + w / 2 - 1, sy, 2, 8, (y + tick / 3) % 6 < 2 ? RGB15(31, 20, 8) : RGB15(17, 7, 2)); break;
+            default:
+                if (t < T_DOOR || g->group_on[t - T_DOOR]) break;
+                box(sx + 3 + ((y + tick / 4) & 1) * 2, sy, w - 8, 8, (y + tick / 6) % 4 ? door_colors[t - T_DOOR] : RGB15(31, 29, 20));
+                break;
+            case T_CHECKPOINT: {
+                bool on = g->checkpoint.x >= FX(start * TILE);
+                if (y > 7 || on) box(sx + 3, sy, 2, 8, on ? RGB15(8, 30, 14) : RGB15(5, 12, 8));
+                break;
+            }
+            case T_GOAL:
+                box(sx, sy, w, 8, (y + tick / 8) % 3 ? RGB15(8, 18, 22) : RGB15(22, 30, 31));
+                box(sx, sy, 2, 8, RGB15(31, 31, 16)); box(sx + w - 2, sy, 2, 8, RGB15(31, 31, 16));
+                break;
+            case T_HAZARD:
+                box(sx, sy, w, 8, RGB15(14, 2, 5));
+                if (first) // punte che pulsano come un segnale disturbato
+                    for (int i = 0; i < w; i += 8) {
+                        int h = 5 + ((i / 8 + start) * 7 + tick / 6) % 5;
+                        glTriangleFilled(sx + i, sy + 1, sx + i + 4, sy - h, sx + i + 8, sy + 1, C_DANGER);
+                    }
+                break;
+            }
+        }
+    // Bordi luminosi: sopra e ai lati dei blocchi
+    for (int y = 1; y < MAP_H; y++)
+        for (int x = x0; x <= x1;) {
+            int start = x;
+            while (x <= x1 && g->map[y][x] == T_SOLID && g->map[y - 1][x] != T_SOLID) x++;
+            if (x == start) { x++; continue; }
+            box(start * TILE - cam, y * TILE, (x - start) * TILE, 1, C_EDGE);
+        }
+    for (int x = x0; x < x1; x++)
+        for (int y = 0; y < MAP_H;) {
+            int start = y;
+            while (y < MAP_H && (g->map[y][x] == T_SOLID) != (g->map[y][x + 1] == T_SOLID)) y++;
+            if (y == start) { y++; continue; }
+            box((x + 1) * TILE - cam, start * TILE, 1, (y - start) * TILE, RGB15(8, 13, 18));
+        }
+}
+
+static void quad(const Vec v[4], int color)
+{
+    int x[4], y[4];
+    for (int i = 0; i < 4; i++) { x[i] = FX_INT(v[i].x) - cam; y[i] = FX_INT(v[i].y); }
+    glTriangleFilled(x[0], y[0], x[1], y[1], x[2], y[2], color);
+    glTriangleFilled(x[0], y[0], x[2], y[2], x[3], y[3], color);
+}
+static void shape(const Body *b, int32_t grow, int color)
+{
+    Body t = *b;
+    t.hw += grow; t.hh += grow;
+    if (t.hw < FX(1) || t.hh < FX(1)) return;
+    if (!b->circle) { Vec v[4]; body_corners(&t, v); quad(v, color); return; }
+    static const s16 ring[13][2] = { { 4096, 0 }, { 3547, 2048 }, { 2048, 3547 }, { 0, 4096 }, { -2048, 3547 }, { -3547, 2048 }, { -4096, 0 }, { -3547, -2048 }, { -2048, -3547 }, { 0, -4096 }, { 2048, -3547 }, { 3547, -2048 }, { 4096, 0 } };
+    int x = FX_INT(b->pos.x) - cam, y = FX_INT(b->pos.y);
+    for (int i = 0; i < 12; i++)
+        glTriangleFilled(x, y, x + FX_INT(fxmul(ring[i][0], t.hw)), y + FX_INT(fxmul(ring[i][1], t.hw)), x + FX_INT(fxmul(ring[i + 1][0], t.hw)), y + FX_INT(fxmul(ring[i + 1][1], t.hw)), color);
+}
+static u16 dim(u16 c, int n) { return RGB15((c & 31) * n / 8, (c >> 5 & 31) * n / 8, (c >> 10 & 31) * n / 8); }
+
+static void draw_bodies(const Game *g)
+{
+    for (int i = 0; i < MAX_BODIES; i++) {
+        const Body *b = &g->world.body[i];
+        int x = FX_INT(b->pos.x) - cam;
+        if (!b->active || x < -80 || x > SCREEN_W + 80) continue;
+        u16 c = b->flash ? C_PLAYER : colors[b->material];
+        if (b->material == M_ICE && b->owned && b->timer < 180 && b->timer / 8 & 1) c = dim(c, 4); // sta per sciogliersi
+        bool anchored = !b->inv_m && !b->inv_i, clear = b->material == M_ICE || b->material == M_AEROGEL;
+        if (anchored) { alpha(9, 20 + i); shape(b, b->flash ? FX(6) : FX(3), colors[b->material]); alpha(31, 2); shape(b, 0, c); }
+        else {
+            alpha(clear ? 18 : 31, 20 + i);
+            shape(b, 0, c);
+            if (b->hh > FX(4)) shape(b, -FX(2), dim(c, b->owned && b->hp ? 2 + b->hp : clear ? 5 : 4)); // il bordo resta chiaro
+        }
+        alpha(31, 2);
+        Vec v[4];
+        body_corners(b, v);
+        if (anchored || b->pinned) {
+            if (b->pinned) { int y = FX_INT(b->pos.y); box(x - 3, y - 3, 6, 6, C_PLAYER); box(x - 1, y - 1, 2, 2, C_SOLID); }
+            else for (int k = 0; k < 3; k += 2) box(FX_INT(v[k].x) - cam - 2, FX_INT(v[k].y) - 2, 4, 4, C_PLAYER);
+        } else if (b->circle) { // un raggio rende visibile la rotazione
+            Vec tip = { b->pos.x + fxmul(b->c >> 8, b->hw), b->pos.y + fxmul(b->s >> 8, b->hw) };
+            glLine(x, FX_INT(b->pos.y), FX_INT(tip.x) - cam, FX_INT(tip.y), c);
+        } else if (b->material == M_METAL && b->hh > FX(5))
+            glLine(FX_INT(v[0].x) - cam, FX_INT(v[0].y), FX_INT(v[2].x) - cam, FX_INT(v[2].y), c);
+    }
+    if (!g->drawing || g->strokes < 2) return;
+    Body plan;
+    BuildError err = game_plan(g, &plan);
+    alpha(31, 2);
+    for (int i = 1; i < g->strokes; i++) glLine(FX_INT(g->stroke[i - 1].x) - cam, FX_INT(g->stroke[i - 1].y), FX_INT(g->stroke[i].x) - cam, FX_INT(g->stroke[i].y), err ? RGB15(20, 5, 5) : RGB15(14, 16, 20));
+    if (!err) { alpha(12, 50); shape(&plan, 0, colors[g->material]); }
+}
+
+static void draw_turret(const Game *g, const Entity *e)
+{
+    int x = FX_INT(e->pos.x) - cam, y = FX_INT(e->pos.y);
+    if (x < -200 || x > SCREEN_W + 200) return;
+    bool dead = e->state == TURRET_DEAD, aiming = e->state == TURRET_AIM;
+    bool locked = aiming && e->timer <= 12;
+    if (aiming) {
+        int px = FX_INT(g->pos.x) - cam, py = FX_INT(g->pos.y);
+        if (locked) { px = x + FX_INT(e->aim.x * 170); py = y + FX_INT(e->aim.y * 170); }
+        glLine(x, y, px, py, locked ? C_SHOT : RGB15(20, 4, 4));
+    }
+    if (!dead) {
+        Vec tip = { e->pos.x + e->aim.x * 14, e->pos.y + e->aim.y * 14 };
+        segment(e->pos, tip, e->aim, 3, RGB15(19, 8, 9));
+    }
+    // corpo ottagonale
+    int body = dead ? RGB15(5, 5, 6) : RGB15(13, 4, 6), rim = dead ? RGB15(8, 8, 9) : RGB15(22, 7, 8);
+    box(x - 5, y - 9, 10, 18, rim); box(x - 9, y - 5, 18, 10, rim); box(x - 7, y - 7, 14, 14, body);
+    if (!e->dir) { box(x - 10, y - 12, 20, 4, RGB15(16, 17, 19)); box(x - 6, y - 14, 12, 2, RGB15(16, 17, 19)); } // corazza
+    if (!dead) {
+        // L'occhio cresce mentre mira: il tempo rimasto si legge a colpo d'occhio.
+        int r = aiming ? 2 + (AIM_FRAMES - e->timer) * 4 / AIM_FRAMES : 2;
+        box(x - r, y - r, r * 2, r * 2, locked ? C_SHOT : C_DANGER);
+    }
+}
+
+static void draw_entities(const Game *g)
+{
+    alpha(31, 2);
+    for (int i = 0; i < MAX_ENTITIES; i++) {
+        const Entity *e = &g->ent[i];
+        int x = FX_INT(e->pos.x) - cam, y = FX_INT(e->pos.y), x2 = FX_INT(e->pos2.x) - cam, y2 = FX_INT(e->pos2.y);
+        if (!e->type || (x < -300 && x2 < -300) || (x > 556 && x2 > 556)) continue;
+        switch (e->type) {
+        case E_TURRET: draw_turret(g, e); break;
+        case E_LASER:
+            if (e->on) {
+                int l = x < x2 ? x : x2, t = y < y2 ? y : y2, w = x < x2 ? x2 - x : x - x2, h = y < y2 ? y2 - y : y - y2;
+                alpha(10, 51); box(l - 2, t - 2, w + 4, h + 4, C_DANGER); alpha(31, 2);
+                box(l, t, w + 1, h + 1, tick & 2 ? RGB15(31, 22, 20) : C_DANGER);
+                box(x2 - 2, y2 - 2, 4, 4, C_SHOT);
+            }
+            box(x - 5, y - 5, 10, 10, RGB15(13, 4, 6)); box(x - 2, y - 2, 4, 4, e->on ? C_DANGER : RGB15(7, 7, 8));
+            break;
+        case E_PLATE: { // tacche: quanto peso serve
+            int w = e->w * TILE, heavy = e->need > V16(2);
+            u16 c = e->on ? RGB15(8, 30, 14) : heavy ? C_DANGER : RGB15(27, 17, 4);
+            box(x - 4, y - (e->on ? 5 : 7), w, e->on ? 1 : 3, c);
+            int fill = e->load >= e->need ? w : (int)((int64_t)w * e->load / e->need);
+            box(x - 4, y + 4, w, 2, RGB15(8, 11, 16)); if (fill > 0) box(x - 4, y + 4, fill, 2, c); // peso presente
+            for (int k = 0; k <= heavy; k++) box(x - 4 + w / 2 - 2 + k * 5 - heavy * 2, y - 1, 3, 3, c);
+            break;
+        }
+        case E_TERMINALS: {
+            u16 c = e->on ? RGB15(8, 30, 14) : C_SHOT;
+            box(x - 4, y - 3, 8, 7, C_SOLID); box(x - 3, y - 2, 6, 5, c); box(x2 - 4, y2 - 3, 8, 7, C_SOLID); box(x2 - 3, y2 - 2, 6, 5, c);
+            if (e->on && tick & 4) glLine(x, y - 4, x2, y2 - 4 - (tick & 3), C_PLAYER);
+            break;
+        }
+        case E_RECEIVER: box(x - 5, y - 5, 10, 10, RGB15(8, 10, 14)); box(x - 3, y - 3, 6, 6, e->on ? RGB15(8, 30, 14) : RGB15(14, 6, 6)); break;
+        default:
+            if (e->on) break;
+            y += (tick / 12) & 2;
+            u16 c = e->type == E_LIBRARY ? colors[e->dir] : e->type == E_PIN ? C_PLAYER : RGB15(31, 31, 16);
+            alpha(10, 52); box(x - 9, y - 9, 18, 18, c); alpha(31, 2);
+            box(x - 5, y - 5, 10, 10, c); box(x - 2, y - 2, 4, 4, C_SOLID);
+        }
+    }
+}
+
+static void draw_toolbar(const Game *g)
+{
+    alpha(31, 5);
+    for (int i = 0; i < 6; i++) {
+        int x = i * 28 + 1;
+        bool open = i < M_COUNT ? g->progress.materials >> i & 1 : g->progress.pin;
+        bool on = i < M_COUNT ? (int)g->material == i : g->pin_tool;
+        if (!open) { box(x + 11, 6, 4, 2, RGB15(8, 11, 16)); continue; }
+        if (on) box(x, 0, 26, 15, C_PLAYER);
+        box(x + 1, 1, 24, 13, RGB15(3, 4, 7));
+        if (i < M_COUNT) { box(x + 5, 4, 16, 7, colors[i]); box(x + 5, 4, 16, 1, C_PLAYER); }
+        if (i < M_COUNT && game_jammed(g, g->pos.x, i)) { box(x + 3, 6, 20, 3, C_DANGER); continue; }
+        if (i == M_COUNT) { box(x + 4, 6, 18, 3, RGB15(20, 21, 23)); box(x + 11, 4, 4, 7, C_PLAYER); }
+    }
+    if (g->owned) { // cancella tutto
+        box(229, 1, 24, 13, RGB15(12, 4, 6));
+        for (int k = 0; k < 2; k++) { glLine(237 + k, 4, 244 + k, 11, C_PLAYER); glLine(244 + k, 4, 237 + k, 11, C_PLAYER); }
+    }
+}
+
+static void draw_player(const Game *g)
+{
+    int x = FX_INT(g->pos.x) - cam, y = FX_INT(g->pos.y);
+    bool moving = g->vel.x > FX(0.3) || g->vel.x < -FX(0.3);
+    if (!g->on_ground)
+        for (int i = TRAIL - 1; i > 0; i--) {
+            alpha(3 + (TRAIL - i) * 2, 10 + i);
+            box(FX_INT(trail[i].x) - cam - 3, FX_INT(trail[i].y) - 5, 6, 10, C_EDGE);
+        }
+    alpha(31, 4);
+    // Si schiaccia sul rimbalzo e si allunga in velocità; la collisione non cambia.
+    int w = 10, h = 12;
+    if (g->squash > 6) { w = 14; h = 8; }
+    else if (!g->on_ground && (g->vel.y < -FX(2.5) || g->vel.y > FX(3))) { w = 8; h = 14; }
+    int bottom = y + 5, step = moving && g->on_ground ? (tick / 4) & 1 : 0;
+    box(x - 4, bottom, 3, g->on_ground ? 3 - step : 2, C_EDGE);
+    box(x + 1, bottom, 3, g->on_ground ? 2 + step : 3, C_EDGE);
+    box(x - w / 2, bottom - h, w, h, C_PLAYER);
+    int vx = g->facing_left ? x - w / 2 : x + w / 2 - 6;
+    box(vx, bottom - h + 3, 6, 3, tick % 180 < 6 ? C_EDGE : RGB15(2, 14, 20));
+    box(vx + (g->facing_left ? 1 : 3), bottom - h + 3, 2, 1, RGB15(12, 31, 31));
+}
+
+void scene_draw(const Game *g)
+{
+    cam = g->cam_x + (shake ? (shake & 2) - 1 : 0) * (shake > 6 ? 3 : 1);
+    glBegin2D();
+    draw_background();
+    draw_map(g);
+    draw_entities(g);
+    draw_bodies(g);
+    alpha(31, 2);
+    for (int i = 0; i < MAX_BULLETS; i++) {
+        const Bullet *u = &g->bullets[i];
+        if (!u->active) continue;
+        int x = FX_INT(u->pos.x) - cam, y = FX_INT(u->pos.y);
+        glLine(x, y, x - FX_INT(u->vel.x * 5), y - FX_INT(u->vel.y * 5), u->reflected ? C_RUBBER : RGB15(20, 14, 4));
+        box(x - 3, y - 3, 6, 6, u->reflected ? C_RUBBER : C_SHOT);
+        box(x - 1, y - 1, 2, 2, C_PLAYER);
+    }
+    draw_player(g);
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        const Particle *p = &particles[i];
+        int x = FX_INT(p->pos.x) - cam, y = FX_INT(p->pos.y);
+        if (p->life && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) box(x, y, p->life > 10 ? 2 : 1, p->life > 10 ? 2 : 1, p->color);
+    }
+    draw_toolbar(g);
+    glEnd2D();
+}
