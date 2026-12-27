@@ -786,6 +786,12 @@ BuildError game_plan(const Game *g, Body *out)
     return ERR_NONE;
 }
 
+bool game_usable(const Game *g, int material)
+{
+    for (int x = 0; x < SCREEN_W; x += TILE) if (!game_jammed(g, FX(g->cam_x + x), material)) return true;
+    return false;
+}
+
 bool game_loose_body(const Game *g, int i)
 {
     const Body *b = &g->world.body[i];

@@ -111,7 +111,7 @@ static const LevelItem s07[] = {
 };
 
 static const LevelItem s08[] = {
-    SHELL(128), START(4, 21), FLOOR(1, 126), JAM(0, 66, 1 << M_RUBBER | 1 << M_AEROGEL),
+    SHELL(128), START(4, 21), FLOOR(1, 126), JAM(0, 127, 1 << M_RUBBER | 1 << M_AEROGEL),
     // Introduce: leva già pronta, si disegna solo il peso sul lato sinistro.
     SEESAW(20, 19, 68, M_METAL), FILL(25, 2, 33, 18, T_READONLY), FILL(29, 15, 33, 20, T_SOLID), CHECK(32, 14), FILL(34, 15, 36, 20, T_SOLID),
     // Verifica: la leva la costruisci tu, sotto la zona protetta.
@@ -120,7 +120,7 @@ static const LevelItem s08[] = {
     PLATE(76, 21, 3, 12, 0), CRATE(80, 18, 24, 24, M_POLYMER), TERMINALS(86, 12, 92, 12, 0),
     DOOR(97, 2, 98, 20, 0), CHECK(101, 20),
     // Combina: costruisci la leva e lanciati, senza aiuti.
-    JAM(99, 127, 1 << M_RUBBER | 1 << M_AEROGEL), FILL(108, 2, 119, 13, T_READONLY), FILL(114, 15, 119, 20, T_SOLID), GOAL(123, 20),
+    FILL(108, 2, 119, 13, T_READONLY), FILL(114, 15, 119, 20, T_SOLID), GOAL(123, 20),
     RAM(62, 4), END
 };
 

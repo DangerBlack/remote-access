@@ -62,5 +62,9 @@ int main(void)
     printf("  nel vento: polimero a y=%d, metallo a y=%d\n", top[0], top[1]); check(top[0] < 80 && top[1] > 150, "l'aria solleva il polimero, non il metallo");
     start(16); int crate = -1; for (int i = 0; i < MAX_BODIES && crate < 0; i++) if (game_loose_body(&g, i)) crate = i;
     int32_t home = g.world.body[crate].pos.x; g.world.body[crate].pos.x = FX(276); idle(5); game_update(&g, &(Input){ .clear = true }); check(g.world.body[crate].pos.x == home, "SELECT rimette a posto le casse");
+
+    // L'icona barrata non deve mentire: se è libera, da qualche parte nell'inquadratura si può disegnare
+    start(7); bool all = true; for (int c = 0; c <= g.map_w * TILE - SCREEN_W; c += 8) { g.cam_x = c; all &= !game_usable(&g, M_RUBBER) && game_usable(&g, M_METAL); } check(all, "settore 8: gomma disturbata in tutte le stanze");
+    start(5); g.cam_x = 98 * TILE - 128; check(game_usable(&g, M_RUBBER) && !game_jammed(&g, FX(98 * TILE - 20), M_RUBBER) && game_jammed(&g, FX(98 * TILE + 20), M_RUBBER), "al confine l'icona resta libera, il divieto vale solo di là");
     return bad != 0;
 }

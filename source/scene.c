@@ -88,6 +88,22 @@ static void draw_background(void)
     }
 }
 
+// Dove il materiale scelto non funziona: righe rosse disturbate, chiuse da un confine netto.
+static void draw_jams(const Game *g)
+{
+    for (int i = 0; i < MAX_JAMS; i++) {
+        const Jam *j = &g->jams[i];
+        if (!(j->mask >> g->material & 1)) continue;
+        int x0 = j->x0 - cam, x1 = j->x1 - cam;
+        if (x0 >= SCREEN_W || x1 <= 0) continue;
+        if (x0 > 0) box(x0, TOOLBAR_H, 1, SCREEN_H - TOOLBAR_H, RGB15(16, 3, 4));
+        if (x1 < SCREEN_W) box(x1 - 1, TOOLBAR_H, 1, SCREEN_H - TOOLBAR_H, RGB15(16, 3, 4));
+        if (x0 < 0) x0 = 0;
+        if (x1 > SCREEN_W) x1 = SCREEN_W;
+        for (int y = 28; y < 168; y += 20) box(x0, y + ((tick / 6 + y) % 7 == 0), x1 - x0, 1, RGB15(12, 2, 4));
+    }
+}
+
 static void draw_map(const Game *g)
 {
     static const u16 door_colors[MAX_GROUPS] = { RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10), RGB15(20, 10, 26), RGB15(24, 24, 24), RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10) };
@@ -319,7 +335,7 @@ static void draw_toolbar(const Game *g)
         if (on) box(x, 0, 26, 15, C_PLAYER);
         box(x + 1, 1, 24, 13, RGB15(3, 4, 7));
         if (i < M_COUNT) { box(x + 5, 4, 16, 7, colors[i]); box(x + 5, 4, 16, 1, C_PLAYER); }
-        if (i < M_COUNT && game_jammed(g, g->pos.x, i)) { box(x + 3, 6, 20, 3, C_DANGER); continue; }
+        if (i < M_COUNT && !game_usable(g, i)) { box(x + 3, 6, 20, 3, C_DANGER); continue; }
         if (i == M_COUNT) { box(x + 4, 6, 18, 3, RGB15(20, 21, 23)); box(x + 11, 4, 4, 7, C_PLAYER); }
     }
     bool loose = false;
@@ -359,6 +375,7 @@ void scene_draw(const Game *g)
     cam = g->cam_x + (shake ? (shake & 2) - 1 : 0) * (shake > 6 ? 3 : 1);
     glBegin2D();
     draw_background();
+    draw_jams(g);
     draw_map(g);
     draw_entities(g);
     draw_bodies(g);
