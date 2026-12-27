@@ -1,5 +1,5 @@
 # Salvataggio nella ROM vera su una scheda simulata: gioca, riavvia, ritrova la partita.
-# Uso: save.py ROM [senza]   ("senza": manca remote.sav, il gioco deve partire lo stesso)
+# Uso: save.py ROM [senza]   ("senza": nessuna scheda, il gioco deve partire lo stesso)
 import ctypes, os, sys
 os.environ['SDL_VIDEODRIVER'] = 'dummy'; os.environ['SDL_AUDIODRIVER'] = 'dummy'
 import desmume
@@ -33,7 +33,7 @@ CARD, PLAY, CONFIRM = 4, 8 + 1, 8
 run(150); tap(1, 0); shot()
 tap(2, 0); expect(state() == CARD, 'primo avvio: nuova partita'); tap(1, 0); expect(state() == PLAY, 'si gioca')
 win(); win(); win(); shot()
-if missing: expect(seq() == 0 and state() == PLAY, 'senza file si gioca lo stesso, nessuna scrittura')
+if missing: expect(seq() == 0 and state() == PLAY, 'senza scheda si gioca lo stesso, nessuna scrittura')
 else:
     expect(seq() == 3, 'tre settori violati, tre scritture')
     e.reset(); run(150); expect(state() == 0 and seq() == 3, 'riavvio: riletta l\'ultima copia')

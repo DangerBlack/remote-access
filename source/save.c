@@ -35,7 +35,7 @@ int save_pick(const uint8_t f[SAVE_SIZE], Progress *p, bool *finished, uint32_t 
 #include <nds.h>
 #include <nds/arm9/dldi.h>
 #include <stdio.h>
-static bool ready;
+static bool ready, exists;
 static int last = 1;       // la prossima scrittura va nell'altra copia
 static uint32_t sequence;
 static uint8_t file[SAVE_SIZE];
@@ -50,7 +50,9 @@ static bool read_file(void)
 bool save_open(App *a)
 {
     dldiSetMode(DLDI_MODE_ARM9);
-    if (!fatInitDefault() || !read_file()) return false;
+    if (!fatInitDefault()) return false;
+    exists = read_file();
+    if (!exists) memset(file, 0, sizeof file);
     int slot = save_pick(file, &a->best, &a->finished, &sequence);
     if (slot >= 0) last = slot;
     return ready = true;
@@ -61,11 +63,13 @@ bool save_write(const App *a)
     int slot = !last;
     uint8_t *s = file + slot * SAVE_SLOT;
     save_encode(s, &a->best, a->finished, sequence + 1);
-    FILE *f = fopen(SAVE_PATH, "r+b"); // mai "w": il file non cambia posto né dimensione
+    // Se c'è già si riscrive solo una copia: l'altra resta buona anche se si spegne a metà.
+    FILE *f = fopen(SAVE_PATH, exists ? "r+b" : "wb");
     if (!f) return ready = false;
-    bool ok = fseek(f, slot * SAVE_SLOT, SEEK_SET) == 0 && fwrite(s, 1, SAVE_SLOT, f) == SAVE_SLOT;
+    bool ok = exists ? fseek(f, slot * SAVE_SLOT, SEEK_SET) == 0 && fwrite(s, 1, SAVE_SLOT, f) == SAVE_SLOT
+                     : fwrite(file, 1, SAVE_SIZE, f) == SAVE_SIZE;
     ok = fclose(f) == 0 && ok;
-    if (ok) { last = slot; sequence++; }
+    if (ok) { last = slot; sequence++; exists = true; }
     return ready = ok;
 }
 #endif

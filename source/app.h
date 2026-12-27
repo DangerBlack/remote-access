@@ -11,7 +11,7 @@ typedef struct {
     bool started, new_sector; // new_sector: vale un frame, quando parte un settore
     Progress next;   // il settore che sta per partire
     Progress best;   // ciò che si salva: settori raggiunti, materiali e ricordi
-    bool save, no_card, test; // save: vale un frame. no_card: niente file di salvataggio. test: tutto aperto, non si salva
+    bool save, no_card, test; // save: vale un frame. no_card: la scheda non risponde. test: tutto aperto, non si salva
 } App;
 enum { LAYERS = 5, BUTTON_W = 192, BUTTON_H = 24, BUTTON_X = (SCREEN_W - BUTTON_W) / 2 };
 typedef struct { const char *name; int first; const char *text[4]; } Layer;

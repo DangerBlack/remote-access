@@ -259,7 +259,7 @@ void hud_screen(const App *a, const Game *g)
     menu_shown = true; last_key = key;
     switch (a->state) {
     case APP_SPLASH: case APP_MENU:
-        text_center(132, a->no_card && a->state == APP_MENU ? "SENZA SALVATAGGIO: MANCA REMOTE.SAV" : a->finished ? "CONNESSIONE STABILITA" : a->state == APP_SPLASH ? "CONNESSIONE IN CORSO..." : "TRENTA FIREWALL", 1, K_MUTED);
+        text_center(132, a->no_card && a->state == APP_MENU ? "SALVATAGGIO NON DISPONIBILE" : a->finished ? "CONNESSIONE STABILITA" : a->state == APP_SPLASH ? "CONNESSIONE IN CORSO..." : "TRENTA FIREWALL", 1, K_MUTED);
         return;
     case APP_HELP: {
         static const char *const rows[][2] = {
