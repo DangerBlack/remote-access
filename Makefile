@@ -26,11 +26,12 @@ HOST := gcc -std=gnu11 -Wall -Wextra -O1 -g -fsanitize=address,undefined -Isourc
 # Fisica, HUD e un bot che completa ogni settore. `make replay` ripete le partite nella ROM vera.
 # Le prove sono indipendenti: "make -j8 test" le esegue insieme.
 LOGIC := source/game.c source/levels.c source/physics.c
-TESTS := physics rules shapes levels hud app bot
+TESTS := physics rules shapes levels hud app music bot
 test: $(TESTS:%=check-%)
 check-physics: SRC = source/physics.c
+check-music: SRC = source/music.c
 check-rules check-shapes check-levels check-bot: SRC = $(LOGIC)
-check-hud check-app: SRC = $(LOGIC) source/app.c source/save.c source/hud.c source/lang.c
+check-hud check-app: SRC = $(LOGIC) source/app.c source/save.c source/hud.c source/lang.c source/music.c
 check-%:
 	@mkdir -p build
 	$(HOST) $(SRC) $(if $(filter bot,$*),tests/bot.c,tests/test_$*.c) -lm -o build/$(if $(filter bot,$*),bot,test_$*)

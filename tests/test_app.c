@@ -1,6 +1,7 @@
 // Percorsi tra le schermate, avanzamento e salvataggio; ogni schermata viene anche disegnata.
 #include "hud.h"
 #include "lang.h"
+#include "music.h"
 #include "save.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +25,7 @@ int main(void)
 {
     app_init(&a); step((UiInput){ 0 }); check(a.state == APP_SPLASH, "si parte dal titolo");
     tap("ENTRA"); check(a.state == APP_MENU && !tap("CONTINUA") && !tap("SETTORI"), "primo avvio: niente Continua né Settori");
-    tap("COMANDI"); check(a.state == APP_HELP, "comandi"); step((UiInput){ .b = true }); check(a.state == APP_MENU, "indietro con B");
+    tap("OPZIONI"); check(a.state == APP_OPTIONS, "opzioni"); tap("COMANDI"); check(a.state == APP_HELP, "comandi"); step((UiInput){ .b = true }); check(a.state == APP_OPTIONS, "B torna alle opzioni"); step((UiInput){ .b = true }); check(a.state == APP_MENU, "e poi al menu");
     tap("NUOVA PARTITA"); check(a.state == APP_CARD, "prima la storia"); tap("AVANTI"); check(a.state == APP_PLAY && g.progress.sector == 0 && !saves, "settore 1");
     g.pos.x = FX(99); step((UiInput){ .start = true }); check(a.state == APP_PAUSE && !tap("SETTORI"), "pausa"); tap("MENU"); tap("CONTINUA"); check(a.state == APP_PLAY && g.pos.x == FX(99), "continua: partita intatta");
     int32_t home = g.checkpoint.x; step((UiInput){ .start = true }); tap("DAL CHECKPOINT"); check(a.state == APP_PLAY && g.pos.x == home && g.deaths == 1, "dal checkpoint");
@@ -80,9 +81,11 @@ int main(void)
     }
     language = LANG_IT; if (hud_overflow) printf("  esce dallo schermo: %s\n", hud_overflow);
     check(!untranslated, "tutto è tradotto in inglese"); check(!wide && !hud_overflow, "le due lingue entrano nello schermo");
-    app_init(&a); a.state = APP_MENU; saves = 0; tap("ENGLISH"); check(language == LANG_EN && saves == 1 && a.state == APP_MENU, "il menu cambia lingua e la salva");
+    app_init(&a); a.state = APP_MENU; tap("OPZIONI"); saves = 0; tap("ENGLISH"); check(language == LANG_EN && saves == 1 && a.state == APP_OPTIONS, "il menu cambia lingua e la salva");
     save_encode(f, &p, false, 9); check(save_language(f) == LANG_EN && save_pick(f, &q, &fin, &seq) == 0 && q.unlocked == 5, "la lingua sta nel salvataggio, i progressi restano"); f[16] = 0; check(save_language(f) == -1, "salvataggi vecchi: vale la lingua della console");
     tap("ENGLISH"); check(language == LANG_IT, "e torna in italiano");
+    saves = 0; tap("MUSICA: SI"); check(!music_on && saves == 1 && !tap("MUSICA: SI"), "la musica si spegne e la scelta si salva"); save_encode(f, &p, false, 10); check(!save_music(f), "resta spenta dopo il riavvio"); f[17] = 0; check(save_music(f), "salvataggi vecchi: musica accesa");
+    tap("MUSICA: NO"); check(music_on, "e si riaccende"); a.back = APP_PAUSE; tap("INDIETRO"); check(a.state == APP_PAUSE, "dalla pausa si torna in pausa");
     srand(3); for (int i = 0; i < 60000; i++) { if (a.state == APP_PLAY && rand() % 40 == 0) g.won = true; step((UiInput){ .up = rand() % 5 == 0, .down = rand() % 5 == 0, .a = rand() % 5 == 0, .b = rand() % 9 == 0, .start = rand() % 9 == 0, .tap = rand() % 5 == 0, .tx = rand() % 256, .ty = rand() % 192 }); if (a.selected < 0 || a.selected > level_count - 1 || a.best.unlocked >= level_count) { bad++; break; } }
     check(!bad, "60000 input casuali");
     return bad != 0;

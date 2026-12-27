@@ -1,6 +1,7 @@
 #include "app.h"
 #include "hud.h"
 #include "lang.h"
+#include "music.h"
 #include "save.h"
 #include "scene.h"
 #include <gl2d.h>
@@ -16,16 +17,38 @@ volatile int profile_lines, profile_game, profile_scene;
 static int lines(void) { return (REG_VCOUNT - 192 + 263) % 263; }
 #endif
 
-static int sound_id = -1, sound_left;
+// Canali fissi: 8-11 e 14 alla musica, 13 agli effetti. Il DS divide per 8 la frequenza dei toni.
+enum { SFX = 13 };
+static int sound_left;
 static void beep(int freq, int frames, int duty)
 {
-    if (sound_id >= 0) soundKill(sound_id);
-    sound_id = soundPlayPSG(duty, freq, 70, 64);
+    soundPlayPSGChannel(SFX, duty, freq * 8, 60, 64);
     sound_left = frames;
+}
+static const int channel[VOICES] = { 8, 9, 10, 11, 14 };
+static void music_init(void)
+{
+    static const DutyCycle duty[V_DRUMS] = { DutyCycle_25, DutyCycle_25, DutyCycle_12, DutyCycle_50 };
+    static const int pan[V_DRUMS] = { 56, 84, 40, 64 };
+    for (int v = 0; v < V_DRUMS; v++) soundPlayPSGChannel(channel[v], duty[v], 3520, 0, pan[v]);
+    soundPlayNoiseChannel(channel[V_DRUMS], 3200, 0, 64);
+}
+static void music_update(void) // manda all'altro processore solo ciò che cambia
+{
+    static Voice sent[VOICES];
+    // Un brano per settore; in pausa continua piano, nei menu c'è il suo.
+    if (app.state == APP_PLAY) music_play(g.progress.sector + 1);
+    else if (app.state <= APP_MENU || app.state == APP_CARD || app.state == APP_CHOICE || app.state == APP_ENDING) music_play(MUSIC_MENU);
+    music_frame(app.state != APP_PLAY && app.state > APP_MENU && app.state != APP_CARD && app.state != APP_ENDING);
+    for (int v = 0; v < VOICES; v++) {
+        Voice n = music_voice[v];
+        if (n.freq != sent[v].freq && n.volume) { soundSetFreq(channel[v], n.freq); sent[v].freq = n.freq; }
+        if (n.volume != sent[v].volume) { soundSetVolume(channel[v], n.volume); sent[v].volume = n.volume; }
+    }
 }
 static void play_events(uint32_t e)
 {
-    if (sound_id >= 0 && --sound_left <= 0) { soundKill(sound_id); sound_id = -1; }
+    if (sound_left && !--sound_left) soundKill(SFX);
     if (e & EV_WIN) beep(1318, 30, DutyCycle_50);
     else if (e & EV_DEATH) beep(110, 16, DutyCycle_25);
     else if (e & EV_TURRET_DEAD) beep(880, 24, DutyCycle_12);
@@ -86,6 +109,7 @@ int main(void)
     glScreen2D();
     glClearColor(1, 1, 3, 31);
     soundEnable();
+    music_init();
     glEnable(GL_BLEND);
 
     app_init(&app);
@@ -148,6 +172,7 @@ int main(void)
         if (app.state == APP_PLAY) hud_draw(&g); else hud_screen(&app, &g);
         glFlush(0);
         play_events(events);
+        music_update();
 #ifdef PROFILE
         profile_lines = REG_VCOUNT;
         profile_game = t0; profile_scene = t1;

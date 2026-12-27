@@ -1,5 +1,6 @@
 #include "save.h"
 #include "lang.h"
+#include "music.h"
 #include <string.h>
 static uint32_t get32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24; }
 static void put32(uint8_t *b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = v >> (8 * i); }
@@ -12,7 +13,7 @@ void save_encode(uint8_t s[SAVE_SLOT], const Progress *p, bool finished, uint32_
     put32(s + 4, seq);
     s[8] = p->unlocked; s[9] = p->materials; s[10] = p->pin; s[11] = finished;
     put32(s + 12, p->ram);
-    s[16] = language + 1;
+    s[16] = language + 1; s[17] = !music_on;
     put32(s + 20, checksum(s));
 }
 bool save_decode(const uint8_t s[SAVE_SLOT], Progress *p, bool *finished, uint32_t *seq)
@@ -23,6 +24,7 @@ bool save_decode(const uint8_t s[SAVE_SLOT], Progress *p, bool *finished, uint32
     return true;
 }
 int save_language(const uint8_t s[SAVE_SLOT]) { return s[16] <= LANGUAGES ? s[16] - 1 : -1; }
+bool save_music(const uint8_t s[SAVE_SLOT]) { return s[17] != 1; }
 int save_pick(const uint8_t f[SAVE_SIZE], Progress *p, bool *finished, uint32_t *seq)
 {
     int best = -1;
@@ -57,7 +59,7 @@ bool save_open(App *a)
     exists = read_file();
     if (!exists) memset(file, 0, sizeof file);
     int slot = save_pick(file, &a->best, &a->finished, &sequence);
-    if (slot >= 0) last = slot;
+    if (slot >= 0) { last = slot; music_on = save_music(file + slot * SAVE_SLOT); }
     if (slot >= 0 && save_language(file + slot * SAVE_SLOT) >= 0) language = save_language(file + slot * SAVE_SLOT);
     return ready = true;
 }

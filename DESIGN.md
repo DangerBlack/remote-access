@@ -156,3 +156,10 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - Prima scelta: la lingua del DS (italiano, altrimenti inglese). Poi vale quella salvata nel byte 16 di ogni copia (0 = salvataggio vecchio, nessuna scelta).
 - Un testo nuovo va aggiunto anche in `lang.c`: `test_app` fallisce se manca la traduzione o se non entra nello schermo.
 - La storia in inglese è riscritta: gli indizi devono restare ambigui quanto in italiano.
+
+## Musica
+- `source/music.c` genera tutto nota per nota: canto, eco, arpeggio, basso e percussioni sui canali 8-11 e 14; gli effetti stanno sul 13. Nessun file audio.
+- Tema comune di quattro battute, che finisce con **due colpi** (quelli di Vera). Ogni settore cambia tonalità, giro di accordi, arpeggio, basso, ritmo, velocità e melodia di risposta. Brano 0: menu.
+- Il DS divide per 8 la frequenza dei canali a onda quadra: le frequenze vanno passate moltiplicate per 8.
+- Si spegne da Opzioni (menu o pausa); la scelta sta nel byte 17 del salvataggio (1 = spenta).
+- `tests/audio/render.c` scrive un WAV per ascoltare i brani sul PC; `tests/emulator/audio.py` registra la ROM.

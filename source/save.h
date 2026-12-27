@@ -8,6 +8,7 @@ enum { SAVE_SLOT = 512, SAVE_SIZE = 2 * SAVE_SLOT };
 void save_encode(uint8_t slot[SAVE_SLOT], const Progress *p, bool finished, uint32_t seq);
 bool save_decode(const uint8_t slot[SAVE_SLOT], Progress *p, bool *finished, uint32_t *seq);
 int save_language(const uint8_t slot[SAVE_SLOT]); // -1 nei salvataggi di prima che ci fosse la scelta
+bool save_music(const uint8_t slot[SAVE_SLOT]); // accesa anche nei salvataggi di prima
 int save_pick(const uint8_t file[SAVE_SIZE], Progress *p, bool *finished, uint32_t *seq); // copia usata, o -1
 // Accesso alla scheda (solo DS). Se la scheda non risponde si gioca senza salvare.
 bool save_open(App *a);

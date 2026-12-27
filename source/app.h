@@ -2,10 +2,10 @@
 #ifndef APP_H
 #define APP_H
 #include "game.h"
-typedef enum { APP_SPLASH, APP_MENU, APP_HELP, APP_MAP, APP_CARD, APP_PAUSE, APP_CHOICE, APP_ENDING, APP_CONFIRM, APP_PLAY } AppState;
+typedef enum { APP_SPLASH, APP_MENU, APP_HELP, APP_MAP, APP_CARD, APP_PAUSE, APP_CHOICE, APP_ENDING, APP_CONFIRM, APP_OPTIONS, APP_PLAY } AppState;
 typedef struct { bool up, down, a, b, start, tap; int tx, ty; } UiInput;
 typedef struct {
-    AppState state, back;   // back: dove torna INDIETRO da mappa e comandi
+    AppState state, back;   // back: dove torna INDIETRO da mappa e opzioni
     int focus, selected, win_timer, ending;
     bool finished;          // dopo il finale REMOTE si spegne: non siete più lontani
     bool started, new_sector; // new_sector: vale un frame, quando parte un settore

@@ -7,7 +7,7 @@ static const char *const pairs[][2] = {
     // Menu
     { "ENTRA", "ENTER" }, { "CONTINUA", "CONTINUE" }, { "NUOVA PARTITA", "NEW GAME" }, { "SETTORI", "SECTORS" }, { "COMANDI", "CONTROLS" },
     { "INDIETRO", "BACK" }, { "SU", "UP" }, { "GIU'", "DOWN" }, { "AVANTI", "NEXT" }, { "RIPRENDI", "RESUME" }, { "DAL CHECKPOINT", "FROM CHECKPOINT" },
-    { "MENU", "MENU" }, { "IN DUE", "THE TWO OF US" }, { "TUTTE", "ALL OF THEM" }, { "NO", "NO" }, { "SI", "YES" }, { "ENGLISH", "ITALIANO" },
+    { "MENU", "MENU" }, { "IN DUE", "THE TWO OF US" }, { "TUTTE", "ALL OF THEM" }, { "NO", "NO" }, { "SI", "YES" }, { "ENGLISH", "ITALIANO" }, { "OPZIONI", "OPTIONS" }, { "MUSICA: SI", "MUSIC: ON" }, { "MUSICA: NO", "MUSIC: OFF" },
     { "SALVATAGGIO NON DISPONIBILE", "SAVING IS NOT AVAILABLE" }, { "CONNESSIONE STABILITA", "CONNECTION ESTABLISHED" },
     { "CONNESSIONE IN CORSO...", "CONNECTING..." }, { "TRENTA FIREWALL", "THIRTY FIREWALLS" },
     { "CROCE", "D-PAD" }, { "MUOVITI E SALTA", "MOVE AND JUMP" }, { "PENNINO", "STYLUS" }, { "TRACCIA UNA FORMA", "DRAW A SHAPE" },

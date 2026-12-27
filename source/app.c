@@ -1,5 +1,6 @@
 #include "app.h"
 #include "lang.h"
+#include "music.h"
 #include <string.h>
 
 // Due scoperte separate: prima chi sei tu (un'IA, mai stata fuori), poi chi è Vera per te.
@@ -76,8 +77,8 @@ static bool has_progress(const App *a) { return a->best.unlocked || a->best.ram;
 void app_init(App *a) { memset(a, 0, sizeof *a); }
 void app_unlock_all(App *a) { a->test = true; a->best.unlocked = level_count - 1; }
 
-typedef enum { B_ENTER, B_CONTINUE, B_NEW, B_SECTORS, B_HELP, B_BACK, B_UP, B_DOWN, B_GO, B_NEXT, B_RESUME, B_CHECKPOINT, B_MENU, B_TWO, B_ALL, B_NO, B_YES, B_LANGUAGE } Button;
-static const char *const names[] = { "ENTRA", "CONTINUA", "NUOVA PARTITA", "SETTORI", "COMANDI", "INDIETRO", "SU", "GIU'", "ENTRA", "AVANTI", "RIPRENDI", "DAL CHECKPOINT", "MENU", "IN DUE", "TUTTE", "NO", "SI", "ENGLISH" };
+typedef enum { B_ENTER, B_CONTINUE, B_NEW, B_SECTORS, B_HELP, B_BACK, B_UP, B_DOWN, B_GO, B_NEXT, B_RESUME, B_CHECKPOINT, B_MENU, B_TWO, B_ALL, B_NO, B_YES, B_LANGUAGE, B_OPTIONS, B_MUSIC } Button;
+static const char *const names[] = { "ENTRA", "CONTINUA", "NUOVA PARTITA", "SETTORI", "COMANDI", "INDIETRO", "SU", "GIU'", "ENTRA", "AVANTI", "RIPRENDI", "DAL CHECKPOINT", "MENU", "IN DUE", "TUTTE", "NO", "SI", "ENGLISH", "OPZIONI", "MUSICA: SI" };
 static int buttons(const App *a, Button b[5])
 {
     int n = 0;
@@ -87,15 +88,16 @@ static int buttons(const App *a, Button b[5])
         if (a->started || has_progress(a)) b[n++] = B_CONTINUE;
         b[n++] = B_NEW;
         if (a->best.unlocked) b[n++] = B_SECTORS;
-        b[n++] = B_HELP; b[n++] = B_LANGUAGE;
+        b[n++] = B_OPTIONS;
         break;
+    case APP_OPTIONS: b[n++] = B_MUSIC; b[n++] = B_LANGUAGE; b[n++] = B_HELP; b[n++] = B_BACK; break;
     case APP_HELP: b[n++] = B_BACK; break;
     case APP_MAP: b[n++] = B_UP; b[n++] = B_DOWN; b[n++] = B_GO; b[n++] = B_BACK; break;
     case APP_CARD: b[n++] = B_NEXT; break;
     case APP_PAUSE:
         b[n++] = B_RESUME; b[n++] = B_CHECKPOINT;
         if (a->best.unlocked) b[n++] = B_SECTORS;
-        b[n++] = B_HELP; b[n++] = B_MENU;
+        b[n++] = B_OPTIONS; b[n++] = B_MENU;
         break;
     case APP_CHOICE: b[n++] = B_TWO; b[n++] = B_ALL; break;
     case APP_ENDING: b[n++] = B_MENU; break;
@@ -108,7 +110,7 @@ int app_buttons(const App *a, const char *l[5])
 {
     Button b[5];
     int n = buttons(a, b);
-    for (int i = 0; i < n; i++) l[i] = names[b[i]];
+    for (int i = 0; i < n; i++) l[i] = b[i] == B_MUSIC && !music_on ? "MUSICA: NO" : names[b[i]];
     return n;
 }
 int app_button_y(int count, int i) { return 96 - count * 18 + i * 36 + 6; }
@@ -128,11 +130,13 @@ static void press(App *a, Game *g, Button b)
         break;
     case B_NO: go(a, APP_MENU); break;
     case B_LANGUAGE: language = (language + 1) % LANGUAGES; a->save = !a->test; break; // il pulsante porta il nome dell'altra lingua
-    case B_SECTORS: case B_HELP:
+    case B_SECTORS: case B_OPTIONS:
         a->back = a->state; a->selected = a->started ? g->progress.sector : a->best.unlocked;
-        go(a, b == B_HELP ? APP_HELP : APP_MAP);
+        go(a, b == B_OPTIONS ? APP_OPTIONS : APP_MAP);
         break;
-    case B_BACK: go(a, a->back); break;
+    case B_HELP: go(a, APP_HELP); break;
+    case B_MUSIC: music_on = !music_on; a->save = !a->test; break;
+    case B_BACK: go(a, a->state == APP_HELP ? APP_OPTIONS : a->back); break;
     case B_UP: if (a->selected > 0) a->selected--; break;
     case B_DOWN: if (a->selected < a->best.unlocked) a->selected++; break;
     case B_GO: enter(a, g, a->selected); break;
@@ -175,7 +179,8 @@ void app_update(App *a, Game *g, const UiInput *in)
     }
     if (in->up) a->focus = (a->focus + n - 1) % n;
     if (in->down) a->focus = (a->focus + 1) % n;
-    if (in->b && (a->state == APP_HELP || a->state == APP_CONFIRM)) press(a, g, b[0]);
+    if (in->b && a->state == APP_OPTIONS) press(a, g, B_BACK);
+    else if (in->b && (a->state == APP_HELP || a->state == APP_CONFIRM)) press(a, g, b[0]);
     else if ((in->b || in->start) && a->state == APP_PAUSE) press(a, g, B_RESUME);
     else if (in->a || (in->start && a->state == APP_SPLASH)) press(a, g, b[a->focus]);
 }

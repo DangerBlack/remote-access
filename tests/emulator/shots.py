@@ -11,8 +11,8 @@ def key(k, n=4): e.input.keypad_add_key(keymask(k)); run(n); e.input.keypad_rm_k
 def tap(c, i): e.input.touch_set_pos(128, 96 - c * 18 + i * 36 + 18); run(6); e.input.touch_release(); run(12)
 e.input.keypad_add_key(keymask(Keys.KEY_L) | keymask(Keys.KEY_R)); run(150); e.input.keypad_rm_key(keymask(Keys.KEY_L) | keymask(Keys.KEY_R)); run(5)
 tap(1, 0)
-if len(sys.argv) > 5: tap(5, 4) # altra lingua
-tap(5, 2)
+if len(sys.argv) > 5: tap(4, 3); tap(4, 1); tap(4, 3) # altra lingua
+tap(4, 2)
 for _ in range(30 - sector): key(Keys.KEY_UP)
 key(Keys.KEY_A); run(10)
 if (sector - 1) in (0, 7, 14, 22, 29): key(Keys.KEY_A)

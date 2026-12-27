@@ -289,6 +289,7 @@ void hud_screen(const App *a, const Game *g)
         lines(88, layers[l].text, 4);
         return;
     }
+    case APP_OPTIONS: backdrop(0, SCREEN_H); text_center(88, "OPZIONI", 2, K_WHITE); return;
     case APP_PAUSE:
         backdrop(0, SCREEN_H);
         text_center(76, "PAUSA", 2, K_WHITE);

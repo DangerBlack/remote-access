@@ -29,20 +29,21 @@ def tap(count, i):
 def expect(ok, what): print('ok     ' if ok else f'FALLITO (stato {state()}, scritture {seq()})', what)
 def win():
     e.memory.unsigned[at('force_win')] = 1; run(140)
-CARD, PLAY, CONFIRM = 4, 8 + 1, 8
+CARD, PLAY, CONFIRM = 4, 10, 8
 run(150); tap(1, 0); shot()
-tap(3, 0); expect(state() == CARD, 'primo avvio: nuova partita'); tap(1, 0); expect(state() == PLAY, 'si gioca')
+tap(2, 0); expect(state() == CARD, 'primo avvio: nuova partita'); tap(1, 0); expect(state() == PLAY, 'si gioca')
 win(); win(); win(); shot()
 if missing: expect(seq() == 0 and state() == PLAY, 'senza scheda si gioca lo stesso, nessuna scrittura')
 else:
     expect(seq() == 3, 'tre settori violati, tre scritture')
     e.reset(); run(150); expect(state() == 0 and seq() == 3, 'riavvio: riletta l\'ultima copia')
-    tap(1, 0); shot(); tap(5, 0); shot(); expect(state() == PLAY, 'Continua dopo il riavvio')
+    tap(1, 0); shot(); tap(4, 0); shot(); expect(state() == PLAY, 'Continua dopo il riavvio')
     win(); e.reset(); run(150); expect(seq() == 4, 'secondo riavvio: quattro scritture')
     lang = lambda: e.memory.unsigned.read_long(at('language'))
-    tap(1, 0); was = lang(); tap(5, 4); expect(lang() != was and seq() == 5, 'il menu cambia lingua e la salva')
-    e.reset(); run(150); expect(lang() != was and seq() == 5, 'terzo riavvio: la lingua scelta resta')
-    tap(1, 0); tap(5, 1); expect(state() == CONFIRM, 'nuova partita chiede conferma')
+    tap(1, 0); was = lang(); tap(4, 3); tap(4, 1); expect(lang() != was and seq() == 5, 'le opzioni cambiano lingua e la salvano')
+    tap(4, 0); expect(not e.memory.unsigned.read_byte(at('music_on')) and seq() == 6, 'la musica si spegne e si salva')
+    e.reset(); run(150); expect(lang() != was and seq() == 6 and not e.memory.unsigned.read_byte(at('music_on')), 'terzo riavvio: lingua e musica restano come scelte')
+    tap(1, 0); tap(4, 1); expect(state() == CONFIRM, 'nuova partita chiede conferma')
 sheet = Image.new('RGB', (264 * len(shots) - 8, 384), (32, 32, 40))
 for i, im in enumerate(shots): sheet.paste(im, (i * 264, 0))
 sheet.resize((sheet.width * 3 // 2, 576), 0).save('/tmp/s.png'); 
