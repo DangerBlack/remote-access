@@ -77,7 +77,7 @@ static void press(App *a, Game *g, int i)
         break;
     case APP_HELP: go(a, a->back); break;
     case APP_CARD: play(a, g); break;
-    case APP_CHOICE: a->ending = i; go(a, APP_ENDING); break;
+    case APP_CHOICE: a->ending = i; a->finished = true; go(a, APP_ENDING); break;
     case APP_ENDING: a->started = false; go(a, APP_MENU); break;
     case APP_PLAY: break;
     }

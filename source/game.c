@@ -156,6 +156,7 @@ bool game_jammed(const Game *g, int32_t x, int material)
 static void die(Game *g)
 {
     g->deaths++;
+    g->lost_timer = 90;
     g->events |= EV_DEATH;
     respawn(g);
 }
@@ -872,6 +873,7 @@ void game_update(Game *g, const Input *in)
     }
     if (!g->won) g->frames++;
     if (g->error_timer) g->error_timer--;
+    if (g->lost_timer) g->lost_timer--;
     if (g->pickup_timer) g->pickup_timer--;
     if (g->squash) g->squash--;
     update_drawing(g, in);

@@ -170,7 +170,8 @@ static void message(const Game *g, const char **title, const char **sub, int *co
         if (g->pickup == E_LIBRARY) { *title = libs[g->pickup_arg][0]; *sub = libs[g->pickup_arg][1]; }
         else if (g->pickup == E_PIN) { *title = "PERNO"; *sub = "GIU' LO ATTIVA: LA BARRA RUOTA"; }
         else { *title = "+16 MEMORIA"; }
-    } else if (g->frames < 300) { *title = lv->hint; *sub = lv->hint2; }
+    } else if (g->lost_timer || (g->unseen && g->deaths)) { *title = "CONNESSIONE PERSA"; *sub = "FERMO, LE DIFESE NON TI VEDONO"; *color = K_DANGER; }
+    else if (g->frames < 300) { *title = lv->hint; *sub = lv->hint2; }
 }
 
 void hud_draw(const Game *g)
@@ -226,20 +227,20 @@ static void map_list(const App *a, const Game *g)
         if (a->started && i == g->progress.sector) rect(182, y + 1, 5, 5, K_GREEN);
     }
 }
-static void big_title(int shift)
+static void big_title(int shift, bool finished)
 {
     // Ogni tanto due fasce del titolo scivolano di lato, come un segnale disturbato.
-    const char *name = GAME_NAME;
-    backdrop(48, 92);
-    int x = (SCREEN_W - (int)strlen(name) * 30 + 5) / 2;
-    for (; *name; name++, x += 30)
-        for (int col = 0; col < 5; col++) {
-            int bits = hud_glyph(*name, col);
-            for (int row = 0; row < 7; row++) {
-                int dx = row == 2 || row == 5 ? shift : 0;
-                if (bits >> row & 1) rect(x + col * 5 + dx, 52 + row * 5, 5, 5, dx ? K_RUBBER : K_WHITE);
+    static const char *const words[] = { "REMOTE", "ACCESS" };
+    backdrop(32, 116);
+    for (int w = 0; w < 2; w++)
+        for (int i = 0; i < 6; i++)
+            for (int col = 0; col < 5; col++) {
+                int bits = hud_glyph(words[w][i], col);
+                for (int row = 0; row < 7; row++) {
+                    int dx = row == 2 || row == 5 ? shift : 0;
+                    if (bits >> row & 1) rect(40 + i * 30 + col * 5 + dx, 34 + w * 43 + row * 5, 5, 5, finished && !w ? K_FRAME : dx ? K_RUBBER : K_WHITE);
+                }
             }
-        }
 }
 static void lines(int y, const char *const *t, int n)
 {
@@ -251,13 +252,13 @@ void hud_screen(const App *a, const Game *g)
     int key = a->state * 64 + a->selected;
     bool fresh = !menu_shown || key != last_key;
     int t = tick++ % 150, shift = t < 4 ? 6 : t < 7 ? -4 : 0;
-    if (a->state <= APP_MENU && (fresh || shift != last_shift)) { if (fresh) backdrop(0, SCREEN_H); big_title(shift); }
+    if (a->state <= APP_MENU && (fresh || shift != last_shift)) { if (fresh) backdrop(0, SCREEN_H); big_title(shift, a->finished); }
     last_shift = shift;
     if (!fresh) return;
     menu_shown = true; last_key = key;
     switch (a->state) {
     case APP_SPLASH: case APP_MENU:
-        text_center(108, "TRENTA FIREWALL", 1, K_MUTED);
+        text_center(132, a->finished ? "CONNESSIONE STABILITA" : a->state == APP_SPLASH ? "CONNESSIONE IN CORSO..." : "TRENTA FIREWALL", 1, K_MUTED);
         return;
     case APP_HELP: {
         static const char *const rows[][2] = {

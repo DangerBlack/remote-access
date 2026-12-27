@@ -64,7 +64,7 @@ typedef struct {
     bool drawing; Vec stroke[MAX_STROKE]; int strokes;
     Vec checkpoint;
     bool unseen; // appena rinati: le torrette ignorano chi non si è ancora mosso
-    int cam_x, look, hitstop, deaths, frames, error_timer, pickup_timer;
+    int cam_x, look, hitstop, deaths, frames, error_timer, pickup_timer, lost_timer;
     EntityType pickup; int pickup_arg;
     BuildError error;
     bool won;

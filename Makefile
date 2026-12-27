@@ -12,7 +12,7 @@ DEFINES :=
 rom: build/arm7.elf
 	$(RUN) make -f $(CORE)/sys/default_makefiles/rom_arm9/Makefile BLOCKSDS=$(CORE) \
 	  NAME=$(NAME) ARM7ELF=build/arm7.elf NDSTOOL_ARGS="-h 0x200 -uc 0 -pass" DEFINES="$(DEFINES)" \
-	  GAME_TITLE="Traccia" GAME_SUBTITLE="Trenta firewall" GAME_AUTHOR=homebrew
+	  GAME_TITLE="Remote Access" GAME_SUBTITLE="Trenta firewall" GAME_AUTHOR=homebrew
 
 build/arm7.elf: $(wildcard arm7/source/*) arm7/iwram.ld arm7/iwram.specs arm7/Makefile.generic
 	mkdir -p build

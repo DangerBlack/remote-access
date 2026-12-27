@@ -19,7 +19,7 @@ int main(void)
     int cards = 0, order = 0; g.progress.ram = 5;
     for (int s = 0; s < level_count - 1; s++) { win(); if (a.state == APP_CARD) { cards++; step((UiInput){ .a = true }); } order += a.state == APP_PLAY && g.progress.sector == s + 1; }
     check(order == level_count - 1 && cards == LAYERS - 1 && g.progress.ram == 5, "trenta settori in ordine, storia a ogni strato, bonus conservati");
-    win(); check(a.state == APP_CHOICE, "scelta finale"); tap(1); check(a.state == APP_ENDING && a.ending == 1, "finale"); tap(0);
+    win(); check(a.state == APP_CHOICE, "scelta finale"); check(!a.finished, "titolo intero fino al finale"); tap(1); check(a.state == APP_ENDING && a.ending == 1 && a.finished, "finale"); tap(0);
     tap(1); check(a.state == APP_MAP, "mappa"); for (int i = 0; i < 40; i++) step((UiInput){ .down = true }); check(a.selected == level_count - 1, "la mappa si ferma in fondo");
     step((UiInput){ .up = true }); tap(2); check(a.state == APP_PLAY && g.progress.sector == level_count - 2, "dalla mappa al settore scelto");
     bool fits = true;

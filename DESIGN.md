@@ -131,7 +131,7 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - Prima di fissare una geometria si misura con una simulazione quante soluzioni diverse funzionano: se riesce solo in un punto esatto, la stanza va cambiata.
 
 ## Storia e schermate
-- Titolo provvisorio: **TRACCIA** (il tratto che disegni, la traccia in rete, la pista che segui). Sei un netrunner: la corporation MERIDIANA tiene prigioniera VERA, un'IA e la tua ragazza. I trenta settori sono firewall. Niente voce guida e niente esperimenti: non deve ricordare Portal.
+- Titolo: **REMOTE ACCESS**. All'inizio è gergo tecnico, alla fine parla della distanza da Vera: dopo il finale REMOTE si spegne e resta ACCESS. Morire è "connessione persa". Sei un netrunner: la corporation MERIDIANA tiene prigioniera VERA, un'IA e la tua ragazza. I trenta settori sono firewall. Niente voce guida e niente esperimenti: non deve ricordare Portal.
 - Cinque strati: perimetro (1-7), allarme (8-14), impianti (15-22: i pulsanti li accende Vera), celle (23-29), radice (30). La storia sta in una scheda di quattro righe all'ingresso di ogni strato, mai durante il gioco.
 - **Lo scopo si scopre giocando**: messaggio senza firma (strato 2), qualcuno che aiuta (3), il nome di Vera (4), chi è per te (5). Titolo, menu e prima scheda non devono anticiparlo.
 - Finale a scelta: liberare solo Vera in silenzio, o tutte le IA facendosi riconoscere.
