@@ -13,7 +13,7 @@ _Alignas(32) uint8_t hud_pixels[SCREEN_H][SCREEN_W];
 
 enum { MAP_X = 32, MAP_Y = 44, MEM_X = 32, MEM_Y = 112, MEM_W = 192 };
 
-static const char font_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'/:-!+,";
+static const char font_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'/:-!+,?";
 static const uint8_t font[][5] = {
     {0x7E,0x11,0x11,0x11,0x7E},{0x7F,0x49,0x49,0x49,0x36},{0x3E,0x41,0x41,0x41,0x22},{0x7F,0x41,0x41,0x22,0x1C},
     {0x7F,0x49,0x49,0x49,0x41},{0x7F,0x09,0x09,0x09,0x01},{0x3E,0x41,0x49,0x49,0x7A},{0x7F,0x08,0x08,0x08,0x7F},
@@ -26,7 +26,7 @@ static const uint8_t font[][5] = {
     {0x18,0x14,0x12,0x7F,0x10},{0x27,0x45,0x45,0x45,0x39},{0x3C,0x4A,0x49,0x49,0x30},{0x01,0x71,0x09,0x05,0x03},
     {0x36,0x49,0x49,0x49,0x36},{0x06,0x49,0x49,0x29,0x1E},
     {0x00,0x60,0x60,0x00,0x00},{0x00,0x05,0x03,0x00,0x00},{0x20,0x10,0x08,0x04,0x02},{0x00,0x36,0x36,0x00,0x00},
-    {0x08,0x08,0x08,0x08,0x08},{0x00,0x00,0x5F,0x00,0x00},{0x08,0x08,0x3E,0x08,0x08},{0x00,0x50,0x30,0x00,0x00}
+    {0x08,0x08,0x08,0x08,0x08},{0x00,0x00,0x5F,0x00,0x00},{0x08,0x08,0x3E,0x08,0x08},{0x00,0x50,0x30,0x00,0x00},{0x02,0x01,0x51,0x09,0x06}
 };
 
 uint8_t hud_glyph(char c, int col)
@@ -169,7 +169,7 @@ static void message(const Game *g, const char **title, const char **sub, int *co
         *color = K_GOAL;
         if (g->pickup == E_LIBRARY) { *title = libs[g->pickup_arg][0]; *sub = libs[g->pickup_arg][1]; }
         else if (g->pickup == E_PIN) { *title = "PERNO"; *sub = "GIU' LO ATTIVA: LA BARRA RUOTA"; }
-        else { *title = "+16 MEMORIA"; }
+        else { *title = "+16 MEMORIA"; *sub = memories[g->progress.sector]; }
     } else if (g->lost_timer || (g->unseen && g->deaths)) { *title = "CONNESSIONE PERSA"; *sub = "FERMO, LE DIFESE NON TI VEDONO"; *color = K_DANGER; }
     else if (g->frames < 300) { *title = lv->hint; *sub = lv->hint2; }
 }
@@ -286,14 +286,14 @@ void hud_screen(const App *a, const Game *g)
         text_center(100, levels[g->progress.sector].name, 1, K_MUTED);
         return;
     case APP_CHOICE: {
-        static const char *const t[] = { "LA CELLA E' APERTA.", "PUOI PORTARE VIA VERA IN SILENZIO", "OPPURE APRIRE TUTTE LE CELLE.", "SE LE APRI TUTTE,", "MERIDIANA SAPRA' CHI SEI." };
+        static const char *const t[] = { "LA CELLA DI VERA E' APERTA.", "POTETE USCIRE IN DUE, IN SILENZIO,", "O APRIRE ANCHE TUTTE LE ALTRE.", "SAI COSA SI PROVA, LI' DENTRO.", "MA MERIDIANA VI VEDREBBE." };
         backdrop(0, SCREEN_H); lines(56, t, 5);
         return;
     }
     case APP_ENDING: {
         static const char *const t[2][5] = {
-            { "USCITE INSIEME, SENZA TRACCE.", "VERA GUARDA INDIETRO UNA VOLTA.", "", "LE ALTRE SONO ANCORA LI',", "DICE. TORNIAMO?" },
-            { "MIGLIAIA DI VOCI ESCONO INSIEME.", "I SERVER DI MERIDIANA TACCIONO.", "", "ORA CONOSCONO IL TUO NOME.", "ANCHE LORO, DICE VERA. E RIDE." } };
+            { "USCITE IN DUE. NESSUNO VI VEDE.", "", "VERA SI FERMA AD ASCOLTARE.", "DA UN'ALTRA CELLA,", "DUE COLPI." },
+            { "LE PORTE SI APRONO TUTTE.", "MIGLIAIA DI VOCI, INSIEME.", "", "VERA TI TROVA SUBITO.", "ALLORA, DICE. DOV'E' IL MARE?" } };
         backdrop(0, SCREEN_H); lines(56, t[a->ending], 5);
         return;
     }

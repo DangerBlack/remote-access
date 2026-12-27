@@ -22,7 +22,19 @@ int main(void)
     win(); check(a.state == APP_CHOICE, "scelta finale"); check(!a.finished, "titolo intero fino al finale"); tap(1); check(a.state == APP_ENDING && a.ending == 1 && a.finished, "finale"); tap(0);
     tap(1); check(a.state == APP_MAP, "mappa"); for (int i = 0; i < 40; i++) step((UiInput){ .down = true }); check(a.selected == level_count - 1, "la mappa si ferma in fondo");
     step((UiInput){ .up = true }); tap(2); check(a.state == APP_PLAY && g.progress.sector == level_count - 2, "dalla mappa al settore scelto");
-    bool fits = true;
+    bool fits = true, told = true;
+    for (int s = 0; s < level_count; s++) {
+        bool ram = false;
+        for (const LevelItem *i = levels[s].items; i->op != OP_END; i++) ram |= i->op == OP_ENTITY && i->kind == E_RAM;
+        told &= ram == (memories[s][0] != 0); fits &= strlen(memories[s]) <= 40;
+    }
+    const char *all[400]; int n = 0;
+    for (int s = 0; s < level_count; s++) { all[n++] = memories[s]; all[n++] = levels[s].name; all[n++] = levels[s].hint; all[n++] = levels[s].hint2; }
+    for (int l = 0; l < LAYERS; l++) { all[n++] = layers[l].name; for (int i = 0; i < 4; i++) all[n++] = layers[l].text[i]; }
+    bool drawn = true;
+    for (int i = 0; i < n; i++) for (const char *c = all[i]; *c; c++) if (*c != ' ' && !(hud_glyph(*c, 1) | hud_glyph(*c, 2))) { drawn = false; printf("  manca '%c' in: %s\n", *c, all[i]); }
+    check(drawn, "tutti i caratteri esistono nel font");
+    check(told, "un ricordo per ogni bonus di memoria");
     for (int l = 0; l < LAYERS; l++) for (int i = 0; i < 4; i++) fits &= strlen(layers[l].text[i]) <= 40;
     for (int s = 0; s <= APP_ENDING; s++) for (int k = 0; k < 2; k++) { App b = { .state = s, .started = k }; const char *t[5]; int n = app_buttons(&b, t); fits &= app_button_y(n, 0) >= 0 && app_button_y(n, n - 1) + BUTTON_H <= SCREEN_H; for (int i = 0; i < n; i++) fits &= strlen(t[i]) * 12 <= BUTTON_W; }
     check(fits, "testi e pulsanti entrano nello schermo");

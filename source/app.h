@@ -14,6 +14,7 @@ typedef struct {
 enum { LAYERS = 5, BUTTON_W = 192, BUTTON_H = 24, BUTTON_X = (SCREEN_W - BUTTON_W) / 2 };
 typedef struct { const char *name; int first; const char *text[4]; } Layer;
 extern const Layer layers[LAYERS];
+extern const char *const memories[]; // uno per settore
 int layer_of(int sector);
 void app_init(App *a);
 void app_update(App *a, Game *g, const UiInput *in);

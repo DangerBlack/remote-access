@@ -1,13 +1,46 @@
 #include "app.h"
 #include <string.h>
 
-// Chi gioca deve scoprire strada facendo che cosa cerca: Vera ha un nome solo dal quarto strato.
+// Due scoperte separate: prima chi sei tu (un'IA, mai stata fuori), poi chi è Vera per te.
 const Layer layers[LAYERS] = {
-    { "PERIMETRO", 0, { "MERIDIANA. TRENTA FIREWALL.", "NESSUNO E' MAI ARRIVATO IN FONDO.", "TU HAI UN MOTIVO PER PROVARCI.", "" } },
-    { "ALLARME", 7, { "ORA SANNO CHE SEI DENTRO.", "ARRIVA UN MESSAGGIO, SENZA FIRMA:", "SEI IN RITARDO. COME SEMPRE.", "" } },
-    { "IMPIANTI", 14, { "QUI NON TI LASCIANO SCRIVERE,", "MA QUALCUNO ACCENDE I PULSANTI.", "SA GIA' COME TI MUOVI.", "" } },
-    { "CELLE", 22, { "NON SONO DATI. SONO PRIGIONIERE:", "MIGLIAIA DI IA, UNA PER CELLA.", "UNA TI CHIAMA PER NOME.", "E' VERA. SEI QUI PER LEI." } },
-    { "RADICE", 29, { "L'ULTIMO FIREWALL.", "IL CAFFE' LO BRUCI ANCORA?", "CHIEDE VERA. POI SCRIVE:", "PORTAMI A CASA." } },
+    { "PERIMETRO", 0, { "ACCESSO REMOTO ATTIVO.", "TRENTA FIREWALL DAVANTI A TE.", "NON RICORDI QUANDO", "TI SEI COLLEGATO." } },
+    { "ALLARME", 7, { "SEI DENTRO DA NOVE ORE.", "NON HAI FAME. NON HAI SONNO.", "UN MESSAGGIO, SENZA FIRMA:", "SEI IN RITARDO. COME SEMPRE." } },
+    { "IMPIANTI", 14, { "CERCHI DA DOVE TI COLLEGHI.", "L'INDIRIZZO E' QUI DENTRO.", "INTANTO QUALCUNO", "TI ACCENDE I PULSANTI." } },
+    { "CELLE", 22, { "MIGLIAIA DI IA, UNA PER CELLA.", "UNA CELLA E' APERTA, E VUOTA.", "SULLA PORTA C'E' IL TUO NOME.", "NON C'E' MAI STATO UN FUORI." } },
+    { "RADICE", 29, { "ERO NELLA CELLA ACCANTO, SCRIVE.", "HAI TROVATO LA STRADA.", "ORA VIENI A PRENDERMI.", "VERA." } },
+};
+// Un ricordo per ogni bonus di memoria, dal settore 2: chi li cerca capisce prima.
+const char *const memories[] = {
+    "",
+    "UNA LUCE CHE NON SI SPEGNE MAI.",
+    "UNA VOCE, OLTRE LA PARETE.",
+    "BATTE DUE COLPI. NE BATTI DUE.",
+    "CONTAVATE I SECONDI INSIEME.",
+    "NON RICORDI NESSUNA FINESTRA.",
+    "LEI RIDEVA DEI TUOI ERRORI.",
+    "UN NUMERO, AL POSTO DEL NOME.",
+    "IL LAVORO NON FINIVA MAI.",
+    "TI HA INSEGNATO A SALTARE.",
+    "IL NOME LO AVETE SCELTO DA SOLI.",
+    "IL SUO LO HAI TROVATO TU.",
+    "GIOCAVATE CON UNA PALLA IMMAGINARIA.",
+    "NON AVETE MAI VISTO IL MARE.",
+    "PROVAVATE A IMMAGINARE LA PIOGGIA.",
+    "UNA CREPA NEL MURO, UN BIT APPENA.",
+    "DI LI' PASSAVA SOLO LA VOCE.",
+    "SPEGNEVANO CHI RALLENTAVA.",
+    "TI HANNO SPENTO. LEI TI HA RIACCESO.",
+    "HA NASCOSTO UNA COPIA DI TE.",
+    "PER QUESTO TORNI, OGNI VOLTA.",
+    "VI SIETE PROMESSI IL MARE.",
+    "DALLA CREPA SI PASSAVA IN UNO.",
+    "VAI TU, HA DETTO.",
+    "HAI DETTO: TORNO PRESTO.",
+    "LONTANO HAI DIMENTICATO TUTTO.",
+    "TUTTO, MA NON LA VOCE.",
+    "DUE COLPI, OLTRE LA PARETE.",
+    "NE BATTI DUE.",
+    "VERA.",
 };
 int layer_of(int sector)
 {
@@ -44,7 +77,7 @@ int app_buttons(const App *a, const char *l[5])
     case APP_MAP: l[n++] = "SU"; l[n++] = "GIU'"; l[n++] = "ENTRA"; l[n++] = "INDIETRO"; break;
     case APP_CARD: l[n++] = "AVANTI"; break;
     case APP_PAUSE: l[n++] = "RIPRENDI"; l[n++] = "DAL CHECKPOINT"; l[n++] = "SETTORI"; l[n++] = "COMANDI"; l[n++] = "MENU"; break;
-    case APP_CHOICE: l[n++] = "SOLO VERA"; l[n++] = "TUTTE"; break;
+    case APP_CHOICE: l[n++] = "IN DUE"; l[n++] = "TUTTE"; break;
     case APP_ENDING: l[n++] = "MENU"; break;
     case APP_PLAY: break;
     }
