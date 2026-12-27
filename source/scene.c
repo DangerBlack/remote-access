@@ -43,7 +43,7 @@ void scene_update(const Game *g)
     if (e & EV_REFLECT) burst(last_bullet, 10, 2, C_PLAYER);
     if (e & EV_DEATH) { burst(last_pos, 24, 2, C_PLAYER); shake = 10; }
     if (e & EV_TURRET_DEAD) {
-        for (int i = 0; i < MAX_ENTITIES; i++) if (g->ent[i].type == E_TURRET && g->ent[i].state == TURRET_DEAD && !g->ent[i].timer) burst(g->ent[i].pos, 32, 3, C_DANGER);
+        for (int i = 0; i < MAX_ENTITIES; i++) if (g->ent[i].type == E_TURRET && g->ent[i].state == TURRET_DEAD && g->ent[i].timer) burst(g->ent[i].pos, 32, 3, C_DANGER);
         shake = 16;
     }
     if (e & EV_PICKUP) burst(g->pos, 24, 2, RGB15(31, 31, 16));

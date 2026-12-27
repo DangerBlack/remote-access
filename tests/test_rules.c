@@ -69,5 +69,13 @@ int main(void)
     start(0); g.progress.materials = 31; g.material = M_AEROGEL; square(150, 60, 24); int up = -1; for (int i = 0; i < MAX_BODIES; i++) if (g.world.body[i].active && g.world.body[i].owned) up = i;
     check(up >= 0, "aerogel creato"); if (up >= 0) { int32_t y0 = g.world.body[up].pos.y; idle(50); int32_t y1 = g.world.body[up].pos.y; idle(60); check(y1 == y0 && g.world.body[up].pos.y < y0 - FX(10), "l'aerogel sta fermo un secondo, poi sale"); }
     start(5); g.cam_x = 98 * TILE - 128; g.pos.x = FX(98 * TILE + 20); check(!game_usable(&g, M_RUBBER) && game_usable(&g, M_METAL), "dentro l'area disturbata l'icona è barrata, solo per quel materiale");
+    start(27); int blasts[2] = { 0 }, found = 0; // due torrette: ognuna esplode una volta sola, quando muore lei
+    for (int i = 0; i < MAX_ENTITIES && found < 2; i++) {
+        if (g.ent[i].type != E_TURRET) continue;
+        g.bullets[0] = (Bullet){ .active = true, .reflected = true, .life = 9, .pos = g.ent[i].pos };
+        for (int f = 0; f < 60; f++) { idle(1); if (g.events & EV_TURRET_DEAD) for (int k = 0; k < MAX_ENTITIES; k++) blasts[found] += g.ent[k].type == E_TURRET && g.ent[k].state == TURRET_DEAD && g.ent[k].timer; }
+        found++;
+    }
+    check(found == 2 && blasts[0] == 1 && blasts[1] == 1, "una torretta distrutta non fa riesplodere le altre");
     return bad != 0;
 }

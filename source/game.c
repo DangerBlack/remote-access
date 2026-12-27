@@ -350,14 +350,14 @@ static bool line_of_sight(const Game *g, Vec a, Vec b)
 
 static void kill_turret(Game *g, Entity *e)
 {
-    e->state = TURRET_DEAD; e->on = true; e->timer = 0;
+    e->state = TURRET_DEAD; e->on = true; e->timer = 1; // 1 solo nel frame in cui muore: l'esplosione non va ripetuta
     g->events |= EV_TURRET_DEAD;
     g->hitstop = 5;
 }
 
 static void update_turret(Game *g, Entity *e)
 {
-    if (e->state == TURRET_DEAD) return;
+    if (e->state == TURRET_DEAD) { e->timer = 0; return; }
     for (int i = 0; i < MAX_BODIES && e->dir; i++) { // senza corazza: una massa in caduta la schiaccia
         Body *b = &g->world.body[i];
         Vec n, p;
