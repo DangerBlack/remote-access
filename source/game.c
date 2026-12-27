@@ -789,6 +789,7 @@ BuildError game_plan(const Game *g, Body *out)
 
 bool game_usable(const Game *g, int material)
 {
+    if (game_jammed(g, g->pos.x, material)) return false;
     for (int x = 0; x < SCREEN_W; x += TILE) if (!game_jammed(g, FX(g->cam_x + x), material)) return true;
     return false;
 }

@@ -68,5 +68,6 @@ int main(void)
     start(5); g.cam_x = 98 * TILE - 128; check(game_usable(&g, M_RUBBER) && !game_jammed(&g, FX(98 * TILE - 20), M_RUBBER) && game_jammed(&g, FX(98 * TILE + 20), M_RUBBER), "al confine l'icona resta libera, il divieto vale solo di là");
     start(0); g.progress.materials = 31; g.material = M_AEROGEL; square(150, 60, 24); int up = -1; for (int i = 0; i < MAX_BODIES; i++) if (g.world.body[i].active && g.world.body[i].owned) up = i;
     check(up >= 0, "aerogel creato"); if (up >= 0) { int32_t y0 = g.world.body[up].pos.y; idle(50); int32_t y1 = g.world.body[up].pos.y; idle(60); check(y1 == y0 && g.world.body[up].pos.y < y0 - FX(10), "l'aerogel sta fermo un secondo, poi sale"); }
+    start(5); g.cam_x = 98 * TILE - 128; g.pos.x = FX(98 * TILE + 20); check(!game_usable(&g, M_RUBBER) && game_usable(&g, M_METAL), "dentro l'area disturbata l'icona è barrata, solo per quel materiale");
     return bad != 0;
 }

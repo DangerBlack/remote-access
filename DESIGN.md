@@ -128,7 +128,7 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - **Pulsante bianco** (`BUTTON`): sente solo il personaggio; può restare acceso per qualche mezzo secondo (barra gialla).
 - **Erogatore** (`DROP_BALL`, `DROP_CRATE`): quando il suo gruppo si accende lancia un oggetto, anche in ritardo. Ne esiste uno solo: ripremere lo richiama, quindi non ci si blocca. Non si cancella e lo scanner non lo tocca.
 - **Aria** (`FAN` in su, `WIND` di lato): muove il personaggio e i materiali leggeri, quasi per niente il metallo.
-- **Materiali disturbati** (`JAM`): puntini rossi, mai dentro il viola, dove il materiale scelto non funziona; l'icona è barrata solo se non si può usare in nessun punto inquadrato.
+- **Materiali disturbati** (`JAM`): puntini rossi, mai dentro il viola, dove il materiale scelto non funziona; l'icona è barrata se il personaggio è dentro l'area disturbata (o se l'area copre tutta l'inquadratura). I puntini ne mostrano il confine.
 - **Stanze viola**: non si disegna. Si usa ciò che c'è, o si disegna da una finestra.
 - **SELECT** cancella le forme e rimette a posto le casse del livello.
 - Prima di fissare una geometria si misura con una simulazione quante soluzioni diverse funzionano: se riesce solo in un punto esatto, la stanza va cambiata.

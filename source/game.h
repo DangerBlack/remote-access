@@ -77,7 +77,7 @@ void game_update(Game *g, const Input *in);
 bool game_tile_solid(const Game *g, int tx, int ty); // per il personaggio
 bool game_loose_body(const Game *g, int i); // cassa del livello, spostabile e non lanciata da un erogatore
 void game_give_up(Game *g); // si torna al checkpoint
-bool game_usable(const Game *g, int material); // almeno in un punto dell'inquadratura
+bool game_usable(const Game *g, int material); // no se è disturbato dove sta il personaggio o in tutta l'inquadratura
 bool game_jammed(const Game *g, int32_t x, int material);
 void game_cancel_stroke(Game *g);
 BuildError game_plan(const Game *g, Body *out);      // forma che nascerebbe dal tratto corrente
