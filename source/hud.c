@@ -3,11 +3,11 @@
 #include <string.h>
 
 #define C15(r, g, b) ((r) | ((g) << 5) | ((b) << 10))
-enum { K_BG, K_GRID, K_PANEL, K_SOLID, K_EDGE, K_RUBBER, K_RUBBER_DIM, K_WHITE, K_MUTED, K_DANGER, K_READONLY, K_GREEN, K_GREEN_DIM, K_GOAL, K_DOOR, K_FRAME, K_MATERIAL };
+enum { K_BG, K_GRID, K_PANEL, K_SOLID, K_EDGE, K_RUBBER, K_RUBBER_DIM, K_WHITE, K_MUTED, K_DANGER, K_READONLY, K_GREEN, K_GREEN_DIM, K_GOAL, K_DOOR, K_FRAME, K_MATERIAL, K_JAMMED = K_MATERIAL + M_COUNT };
 const uint16_t hud_palette[HUD_COLORS] = {
     C15(1, 1, 3), C15(2, 3, 6), C15(2, 2, 5), C15(7, 10, 15), C15(14, 22, 27), C15(31, 12, 22), C15(9, 4, 8), C15(29, 31, 31),
     C15(13, 16, 20), C15(31, 6, 5), C15(9, 5, 14), C15(8, 30, 14), C15(5, 12, 8), C15(31, 31, 16), C15(27, 17, 4), C15(6, 9, 14),
-    C15(31, 12, 22), C15(12, 20, 31), C15(20, 21, 23), C15(16, 30, 31), C15(24, 18, 31)
+    C15(31, 12, 22), C15(12, 20, 31), C15(20, 21, 23), C15(16, 30, 31), C15(24, 18, 31), C15(10, 2, 3)
 };
 _Alignas(32) uint8_t hud_pixels[SCREEN_H][SCREEN_W];
 
@@ -120,6 +120,7 @@ static void cache_map(const Game *g, int from, int to)
         uint8_t *row = map_cache[y];
         for (int x = 0, px = 0; x < g->map_w; x++) {
             int t = g->map[y][x], c = t >= T_DOOR ? (g->group_on[t - T_DOOR] ? K_PANEL : K_DOOR) : colors[t];
+            if (t == T_EMPTY && game_jammed(g, FX(x * TILE + 4), g->material)) c = K_JAMMED;
             if (t == T_CHECKPOINT && g->checkpoint.x >= FX(x * TILE)) c = K_GREEN;
             for (int end = column_end[x]; px < end; px++) row[px] = c;
         }
@@ -130,7 +131,9 @@ static void draw_minimap(const Game *g)
 {
     // Quattro righe per frame: in un decimo di secondo la mappa è aggiornata, senza picchi.
     if (cache_dirty) { cache_map(g, 0, MAP_H); cache_dirty = false; cache_row = MAP_H; }
-    if (g->events & (EV_SWITCH | EV_CHECKPOINT)) cache_row = 0;
+    static Material shown;
+    if (g->events & (EV_SWITCH | EV_CHECKPOINT) || g->material != shown) cache_row = 0;
+    shown = g->material;
     if (cache_row < MAP_H) { cache_map(g, cache_row, cache_row + 4); cache_row += 4; }
     for (int y = 0; y < MAP_H * 2; y++) memcpy(&hud_pixels[MAP_Y + y][MAP_X], map_cache[y / 2], MEM_W);
     for (int i = 0; i < MAX_BODIES; i++) {
