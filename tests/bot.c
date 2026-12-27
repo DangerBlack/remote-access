@@ -3,6 +3,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+#ifndef A20
+#define A20 30
+#endif
 static Game g; static int n, limit = 6000, trace; static FILE *out; static bool was_jump;
 #define X FX_INT(g.pos.x)
 #define Y FX_INT(g.pos.y)
@@ -211,7 +215,123 @@ static void s14(void)
     walk(515); clear(); mirror(4, 545); walk(700); mirror(7, 778); walk(750);
     pick(M_METAL); box(780, 145, 17, 17, 750); bar(797, 160, 857, 160, 750); hold(750, 40); need(g.group_on[2], "kernel"); finish();
 }
-static void (*const scripts[])(void) = { s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14 };
+static void poly(int cx, int cy, int k, const int (*p)[2], int at) // tratto chiuso con k vertici
+{
+    for (int i = 0; i < k; i++) for (int j = 0; j < 4; j++) { const int *a = p[i], *b = p[(i + 1) % k]; touch(cx + a[0] + (b[0] - a[0]) * j / 4, cy + a[1] + (b[1] - a[1]) * j / 4, at); }
+    touch(cx + p[0][0], cy + p[0][1], at); done(at);
+}
+static void ramp(int cx, int cy, int w, int h, int side, int at) { int p[3][2] = { { -side * w / 2, -h / 2 }, { w / 2, h / 2 }, { -w / 2, h / 2 } }; poly(cx, cy, 3, p, at); } // side: verso cui scende
+static void until(const bool *what, bool value, int at, int frames, const char *why) { int t = n + frames; while (*what != value) { if (n > t) fail(why); step(steer(at)); } }
+static void rush(int x, int frames, const char *why) { int t = n + frames; while (X < x) { if (n > t) fail(why); Input in = steer(x + 20); in.jump_held = g.vel.x < FX(0.5) && (n / 14) & 1; step(in); } } // corre, saltando se si ferma
+static void leap(int from, int to) // corre a destra e salta a from
+{
+    int t = n + 500;
+    while (X < from) { if (n > t) fail("rincorsa"); step((Input){ .right = true }); }
+    for (int i = 0; i < 26; i++) step((Input){ .right = true, .jump_held = true });
+    while (!g.on_ground) { if (n > t) fail("volo"); step((Input){ .right = true }); }
+    need(X >= to, "salto corto");
+}
+static void s15(void)
+{
+    walk(92); until(&g.group_on[1], true, 92, 200, "la palla non preme"); jump_to(230); walk(335);
+    hold(400, 60); pick(M_POLYMER); bar(441, 165, 487, 165, 425); hold(425, 40); walk(366); hold(366, 60);
+    { int t = n + 700; while (!g.group_on[3]) { if (n > t) fail("palla non a posto"); step(steer(500)); } }
+    jump_to(560); walk(590); clear(); walk(652); until(&g.group_on[6], true, 652, 250, "torretta viva"); finish();
+}
+static void s16(void)
+{
+    walk(50); hold(50, 10); pick(M_METAL); ramp(176, 150, 38, 34, 1, 50); hold(50, 40); walk(76); until(&g.group_on[1], true, 76, 400, "la palla non passa");
+    jump_to(215); jump_to(262); clear(); { int t = n + 300; while (X < 405) { if (n > t) fail("uscita conca"); Input in = steer(420); in.jump_held = n / 20 & 1; step(in); } } clear();
+    walk(440); hold(440, 30); pick(M_POLYMER); box(506, 152, 36, 28, 440); hold(440, 30); jump_to(506); jump_to(545); need(Y < 115, "sul muro"); clear();
+    jump_to(610); hold(610, 20); pick(M_METAL); ramp(728, 153, 40, 28, 1, 620); hold(620, 30); walk(652); until(&g.group_on[3], true, 652, 500, "palla di gomma"); jump_to(790); clear(); finish();
+}
+static void s17(void)
+{
+    until(&g.group_on[0], true, 250, 400, "cassa sul pulsante"); jump_to(262); walk(330); hold(350, 20);
+    { int t = n + 500; while (X < 449) { if (n > t) fail("cassa"); step(steer(490)); } } hold(X, 20); jump_to(518); need(X > 500 && Y < 115, "sul muro"); hold(518, 5); rush(700, 200, "porta a tempo");
+    { int t = n + 400; while (!g.group_on[3]) { if (n > t) fail("scudo"); step(steer(860)); } } jump_to(860); finish();
+}
+static void s18(void)
+{
+    pick(M_POLYMER); hold(130, 20); box(160, 148, 24, 30, 130); hold(120, 40); walk(84); hold(84, 5); rush(335, 260, "porta a tempo"); clear(); hold(345, 20);
+    pick(M_RUBBER); bar(426, 155, 458, 155, 370); walk(376); hold(376, 5); jump_to(430); bounce(442, 3); land(490); until(&g.group_on[1], true, 495, 60, "due pulsanti"); rush(640, 150, "porta doppia"); clear();
+    walk(684); hold(684, 5); rush(815, 200, "laser"); mirror(7, 822); clear(); finish();
+}
+static void s19(void)
+{
+    walk(130); { int t = n + 200; while (Y > 50) { if (n > t) fail("aria"); step(steer(132)); } } land(190); need(Y < 70, "primo gradone");
+    walk(240); hold(240, 40); pick(M_METAL); box(284, 60, 24, 24, 240); hold(240, 60); need(g.group_on[0], "peso"); jump_to(320); walk(372);
+    { int t = n + 200; while (Y > 45) { if (n > t) fail("aria 2"); step(steer(372)); } } land(430); clear(); walk(500); hold(500, 20); pin(true); bar(560, 72, 560, 112, 500); hold(500, 20); pin(false); walk(604);
+    { int t = n + 200; while (Y > 38) { if (n > t) fail("aria 3"); step(steer(612)); } } land(670); need(Y < 60, "terzo gradone"); clear(); hold(700, 40); hold(724, 90); need(Y > 150, "a terra");
+    leap(764, 880); finish();
+}
+static void s20(void)
+{
+    walk(120); hold(120, 40); pick(M_METAL); box(178, 46, 24, 24, 120); hold(120, 60); need(g.group_on[0], "finestra"); jump_to(230); walk(320); hold(320, 40); clear();
+    { double c = cos(A20 * M_PI / 180), s = sin(A20 * M_PI / 180); walk(330); pick(M_RUBBER); bar(388 - 24 * c, 104 - 24 * s, 388 + 24 * c, 104 + 24 * s, 335); pick(M_METAL); ball(388, 40, 10, 335); }
+    { int t = n + 200; while (!g.group_on[1]) { if (n > t) fail("sponda finestra"); step(steer(335)); } }
+    tap(388, 104, 335); walk(400); leap(417, 460); jump_to(545); walk(640); walk(712); mirror(2, 712); finish();
+}
+static void s21(void)
+{
+    pick(M_RUBBER); double c = 0.866, s = 0.5; walk(60); hold(60, 10); bar(172 - 24 * c, 140 - 24 * s, 172 + 24 * c, 140 + 24 * s, 60);
+    walk(84); until(&g.group_on[1], true, 84, 500, "la palla non arriva"); tap(172, 140, 110);
+    over(135, 175, 155, 110, 5, 215); walk(375); clear(); walk(412); until(&g.group_on[3], true, 412, 400, "la palla nel vento"); leap(474, 520); rush(720, 300, "griglia"); mirror(7, 722); finish();
+}
+static void s22(void)
+{
+    walk(60); hold(60, 10); pick(M_METAL); box(92, 140, 24, 24, 60); hold(60, 40); jump_to(120); walk(200); walk(345); clear(); walk(395); { int t = n + 200; while (Y > 60) { if (n > t) fail("su"); step(steer(400)); } }
+    { int t = n + 300; while (X < 610) { if (n > t) fail("corrente"); step((Input){ .right = true }); } } land(615); walk(660); hold(690, 30); walk(696); { int t = n + 170; while (Y > 60) { if (n > t) fail("corrente a tempo"); step(steer(772)); } } land(820); finish();
+}
+static void shove(const bool *what, int at, int frames, const char *why) { int t = n + frames; while (!*what) { if (n > t) fail(why); step(steer(at)); } } // spinge verso at finché scatta
+static void ride(int x, int y, int frames) { int t = n + frames; while (Y > y) { if (n > t) fail("aria"); step(steer(x)); } }
+static void s23(void)
+{
+    walk(84); hold(84, 50); shove(&g.group_on[1], 290, 400, "palla oltre lo scanner"); jump_to(300); walk(372); hold(372, 50);
+    { int t = n + 400; Entity *e = &g.ent[5]; while (FX_INT(e->pos2.y) < 150) { if (n > t) fail("buca"); step(steer(478)); } } hold(X, 10); jump_to(540); walk(570); clear();
+    pick(M_RUBBER); bar(585, 155, 614, 155, 565); hop(590); bounce(598, 4); land(632); need(Y < 100, "gradone"); hold(632, 50); shove(&g.group_on[4], 690, 400, "torretta sotto"); finish();
+}
+static void s24(void)
+{
+    walk(76); rush(150, 90, "gradino"); leap(168, 216); rush(270, 60, "corsa"); until(&g.group_on[0], true, 276, 30, "doppio"); rush(365, 130, "porta"); hold(375, 20);
+    walk(404); ride(484, 62, 200); land(538); until(&g.group_on[2], true, 538, 30, "secondo"); rush(665, 150, "porta 2"); hold(676, 20);
+    mirror(6, 716); walk(700); hold(700, 5); rush(870, 200, "raggio"); finish();
+}
+static void s25(void)
+{
+    walk(90); ride(126, 66, 200); land(170); walk(215); pick(M_RUBBER); bar(262, 110, 318, 110, 215); hold(215, 10); leap(222, 200); clear(); leap(428, 552); need(Y < 125, "piattaforma"); walk(630); hold(630, 20);
+    pick(M_AEROGEL); box(684, 120, 34, 12, 645); hop(682); ride(690, 42, 300); jump_to(728); clear(); hold(790, 60); walk(800); mirror(2, 810); finish();
+}
+static void s26(void)
+{
+    walk(84); hold(84, 50); shove(&g.group_on[1], 200, 400, "buca"); jump_to(245); jump_to(330); clear();
+    { double c = 0.866, s = 0.5; walk(350); pick(M_RUBBER); bar(436 - 24 * c, 135 - 24 * s, 436 + 24 * c, 135 + 24 * s, 350); walk(372); until(&g.group_on[3], true, 372, 300, "sponda"); } clear();
+    rush(640, 300, "porta"); walk(676); hold(676, 50); shove(&g.ent[8].on, 752, 400, "buca 2"); jump_to(785); hold(780, 20);
+    pick(M_METAL); box(816, 140, 20, 24, 780); hold(780, 40); need(g.group_on[6], "circuito e peso"); finish();
+}
+static void s27(void)
+{
+    walk(92); jump_to(216); hold(216, 25); { int t = n + 150; while (g.vel.y > -FX(1)) { if (n > t) fail("nessun lancio"); step(steer(216)); } } hold(262, 12); land(262); need(Y < 115, "lancio");
+    walk(320); hold(320, 20); pick(M_METAL); pin(true); bar(388, 154, 452, 154, 325); pin(false); walk(348); jump_to(440); hold(444, 15); { int t = n + 150; while (g.vel.y > -FX(1)) { if (n > t) fail("nessun lancio 2"); step(steer(444)); } } hold(490, 12); land(490); need(Y < 115, "lancio 2");
+    walk(545); hold(560, 40); walk(564); hold(564, 60); need(g.group_on[3], "cassa"); jump_to(640); pick(M_METAL); pin(true); bar(662, 80, 662, 120, 636); pin(false); ride(692, 52, 300); land(740); finish();
+}
+static void s28(void)
+{
+    walk(130); mirror(0, 130); mirror(1, 130); walk(350); mirror(5, 366); walk(372); until(&g.group_on[2], true, 372, 200, "schiacciata"); rush(600, 200, "porta"); walk(620); rush(755, 200, "laser"); mirror(10, 760); finish();
+}
+static void s29(void)
+{
+    jump_to(120); land(120); pick(M_ICE); box(160, 140, 26, 26, 120); box(204, 140, 26, 26, 120); hold(120, 40); need(g.group_on[0], "ghiaccio"); hop(160); land(160); hop(204); land(204); hop(238); land(240); rush(330, 200, "porta"); hold(345, 20); clear();
+    pick(M_POLYMER); box(382, 152, 32, 28, 345); hold(345, 30); jump_to(378); jump_to(415); need(Y < 115, "gradino"); clear(); walk(465); hold(465, 20); box(490, 140, 18, 18, 465); box(556, 140, 18, 18, 465); hold(465, 50); need(g.group_on[1], "pesi"); leap(466, 500); leap(532, 560); rush(612, 100, "porta 2"); clear();
+    pick(M_AEROGEL); walk(638); hold(638, 30); box(664, 158, 36, 12, 638); hop(662); ride(670, 42, 300); jump_to(710); clear(); walk(740); hold(748, 60); box(796, 100, 20, 14, 755); box(836, 100, 20, 14, 755); hold(755, 90); finish();
+}
+static void s30(void)
+{
+    walk(40); hold(40, 10); pick(M_METAL); ramp(156, 152, 40, 30, 1, 40); walk(76); until(&g.group_on[1], true, 76, 400, "rampa e buca"); jump_to(245); jump_to(285); clear(); rush(355, 150, "porta");
+    hold(355, 20); pick(M_METAL); pin(true); bar(412, 154, 476, 154, 355); pin(false); walk(372); jump_to(466); hold(468, 15); { int t = n + 150; while (g.vel.y > -FX(1)) { if (n > t) fail("nessun lancio"); step(steer(468)); } } hold(514, 12); land(514); need(Y < 115, "lancio");
+    walk(520); clear(); mirror(6, 560); walk(715); walk(732); hold(732, 4); ride(796, 66, 160); { int t = n + 200; while (X < 915) { if (n > t) fail("vento"); step((Input){ .right = true }); } } finish();
+}
+static void (*const scripts[])(void) = { s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, s28, s29, s30 };
 
 int main(int argc, char **argv)
 {
@@ -225,7 +345,7 @@ int main(int argc, char **argv)
         game_init(&g, p); n = 0; was_jump = false;
         for (int k = 0; k < 20; k++) step((Input){ 0 });
         scripts[i](); fclose(out); out = NULL;
-        printf("settore %d %-9s completato in %4d frame, RAM %s\n", i + 1, levels[i].name, n, g.progress.ram ? "presa" : "-"); total += n;
+        printf("settore %d %-13s completato in %4d frame, RAM %s\n", i + 1, levels[i].name, n, g.progress.ram ? "presa" : "-"); total += n;
     }
     return 0;
 }

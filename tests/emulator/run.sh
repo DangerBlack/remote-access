@@ -9,7 +9,7 @@ one() {
   python3 - "$n" > $d/source/replay_data.h <<'P'
 import sys
 n = int(sys.argv[1]); rows = open(f'build/run{n:02d}.txt').read().split()
-s = 1 if n == 90 else n - 1 # 90 = prova di carico nel settore 2
+s = 1 if n >= 90 else n - 1 # da 90 in su: prove di carico nel settore 2
 print('static const int16_t replay[][4] = {' + ','.join('{%s}' % r for r in rows) + '};')
 print(f'enum {{ replay_length = {len(rows)} }};\nstatic const Progress replay_progress = {{ .sector = {s} }};')
 P

@@ -29,6 +29,12 @@ static const uint8_t font[][5] = {
     {0x08,0x08,0x08,0x08,0x08},{0x00,0x00,0x5F,0x00,0x00},{0x08,0x08,0x3E,0x08,0x08},{0x00,0x50,0x30,0x00,0x00}
 };
 
+uint8_t hud_glyph(char c, int col)
+{
+    const char *p = c ? strchr(font_chars, c) : NULL;
+    return p ? font[p - font_chars][col] : 0;
+}
+
 static void rect(int x, int y, int w, int h, int c)
 {
     if (x < 0) { w += x; x = 0; }
@@ -137,6 +143,8 @@ static void draw_minimap(const Game *g)
         const Entity *e = &g->ent[i];
         int x = map_x(g, e->pos.x), y = map_y(e->pos.y);
         if (e->type == E_TURRET && e->state != TURRET_DEAD) rect(x - 2, y - 2, 4, 4, K_DANGER);
+        else if (e->type == E_BUTTON) rect(x - 1, y - 2, 4, 2, e->on ? K_GREEN : K_WHITE);
+        else if (e->type == E_DISPENSER) rect(x - 2, y - 1, 5, 2, K_WHITE);
         else if (e->type == E_PLATE) rect(x - 1, y - 2, 4, 2, e->on ? K_GREEN : K_DOOR);
         else if ((e->type == E_LIBRARY || e->type == E_RAM || e->type == E_PIN) && !e->on) rect(x - 1, y - 1, 3, 3, K_GOAL);
     }
@@ -148,7 +156,7 @@ static void message(const Game *g, const char **title, const char **sub, int *co
     static const char *const errors[][2] = {
         { "", "" }, { "TROPPE FORME", "SELECT CANCELLA TUTTO" }, { "MEMORIA PIENA", "TOCCA UNA FORMA PER LIBERARLA" },
         { "ZONA PROTETTA", "NON SI DISEGNA NEL VIOLA" }, { "SPAZIO INSUFFICIENTE", "" }, { "TROPPO VICINO", "" }, { "MATERIALE DISTURBATO", "QUI SERVE ALTRO" },
-        { "TRATTO TROPPO CORTO", "" }, { "IL PERNO VUOLE UNA BARRA", "" } };
+        { "TRATTO TROPPO CORTO", "" }, { "FORMA SENZA PERNO", "IL PERNO REGGE SOLO LE BARRE" }, { "FORMA TROPPO SOTTILE", "" } };
     static const char *const libs[][2] = {
         { "GOMMA", "RIMBALZA E RIFLETTE" }, { "POLIMERO", "LEGGERO, FA DA SCUDO" }, { "METALLO", "PESA E CONDUCE" },
         { "GHIACCIO", "SCIVOLA, TRASPARENTE AL LASER" }, { "AEROGEL", "SALE E TI PORTA SU" } };
@@ -200,22 +208,94 @@ void hud_draw(const Game *g)
     }
 }
 
-void hud_menu(const Game *g, int selected)
+static void map_list(const App *a, const Game *g)
 {
     char s[8];
-    menu_shown = true;
-    backdrop(0, SCREEN_H);
     text(32, 12, "MAPPA DEI SETTORI", 1, K_MUTED);
-    int first = selected > 6 ? selected - 6 : 0;
-    for (int i = first; i < level_count && i < first + 9; i++) {
+    int first = a->selected > 5 ? a->selected - 5 : 0;
+    if (first > level_count - 10) first = level_count - 10;
+    const Progress *p = a->started ? &g->progress : &a->next;
+    for (int i = first; i < first + 10; i++) {
         int y = 30 + (i - first) * 16;
-        bool open = i <= g->progress.unlocked;
-        if (i == selected) rect(26, y - 4, 204, 15, K_FRAME);
+        bool open = i <= a->next.unlocked;
+        if (i == a->selected) rect(26, y - 4, 204, 15, K_FRAME);
         snprintf(s, sizeof s, "%02d", (i + 1) % 100);
         text(32, y, s, 1, K_MUTED);
         text(56, y, open ? levels[i].name : "- - -", 1, open ? K_WHITE : K_FRAME);
-        if (g->progress.ram >> i & 1) text(200, y, "+16", 1, K_GOAL);
-        if (i == g->progress.sector) rect(182, y + 1, 5, 5, K_GREEN);
+        if (p->ram >> i & 1) text(200, y, "+16", 1, K_GOAL);
+        if (a->started && i == g->progress.sector) rect(182, y + 1, 5, 5, K_GREEN);
     }
-    text_center(178, "A: ENTRA   START: TORNA AL GIOCO", 1, K_MUTED);
+}
+static void big_title(int shift)
+{
+    // Ogni tanto due fasce del titolo scivolano di lato, come un segnale disturbato.
+    const char *name = GAME_NAME;
+    backdrop(48, 92);
+    int x = (SCREEN_W - (int)strlen(name) * 30 + 5) / 2;
+    for (; *name; name++, x += 30)
+        for (int col = 0; col < 5; col++) {
+            int bits = hud_glyph(*name, col);
+            for (int row = 0; row < 7; row++) {
+                int dx = row == 2 || row == 5 ? shift : 0;
+                if (bits >> row & 1) rect(x + col * 5 + dx, 52 + row * 5, 5, 5, dx ? K_RUBBER : K_WHITE);
+            }
+        }
+}
+static void lines(int y, const char *const *t, int n)
+{
+    for (int i = 0; i < n; i++, y += 16) text_center(y, t[i], 1, K_WHITE);
+}
+void hud_screen(const App *a, const Game *g)
+{
+    static int last_key, tick, last_shift;
+    int key = a->state * 64 + a->selected;
+    bool fresh = !menu_shown || key != last_key;
+    int t = tick++ % 150, shift = t < 4 ? 6 : t < 7 ? -4 : 0;
+    if (a->state <= APP_MENU && (fresh || shift != last_shift)) { if (fresh) backdrop(0, SCREEN_H); big_title(shift); }
+    last_shift = shift;
+    if (!fresh) return;
+    menu_shown = true; last_key = key;
+    switch (a->state) {
+    case APP_SPLASH: case APP_MENU:
+        text_center(108, "TRENTA FIREWALL", 1, K_MUTED);
+        return;
+    case APP_HELP: {
+        static const char *const rows[][2] = {
+            { "CROCE", "MUOVITI E SALTA" }, { "PENNINO", "TRACCIA UNA FORMA" }, { "TOCCO", "CANCELLA UNA FORMA" }, { "L / R", "CAMBIA MATERIALE" },
+            { "GIU'", "PERNO: LA BARRA RUOTA" }, { "SELECT", "CANCELLA TUTTO" }, { "START", "PAUSA" }, { "X / B", "SALTA" }, { "Y / A", "MUOVITI, PER MANCINI" } };
+        backdrop(0, SCREEN_H);
+        text(24, 12, "COMANDI", 2, K_WHITE);
+        for (int i = 0; i < 9; i++) { text(24, 40 + i * 16, rows[i][0], 1, K_RUBBER); text(84, 40 + i * 16, rows[i][1], 1, K_WHITE); }
+        return;
+    }
+    case APP_MAP: backdrop(0, SCREEN_H); map_list(a, g); return;
+    case APP_CARD: {
+        char s[16];
+        int l = layer_of(a->next.sector);
+        backdrop(0, SCREEN_H);
+        snprintf(s, sizeof s, "STRATO %d", (l + 1) % 10);
+        text_center(36, s, 1, K_MUTED);
+        text_center(48, layers[l].name, 2, K_RUBBER);
+        lines(88, layers[l].text, 4);
+        return;
+    }
+    case APP_PAUSE:
+        backdrop(0, SCREEN_H);
+        text_center(76, "PAUSA", 2, K_WHITE);
+        text_center(100, levels[g->progress.sector].name, 1, K_MUTED);
+        return;
+    case APP_CHOICE: {
+        static const char *const t[] = { "LA CELLA E' APERTA.", "PUOI PORTARE VIA VERA IN SILENZIO", "OPPURE APRIRE TUTTE LE CELLE.", "SE LE APRI TUTTE,", "MERIDIANA SAPRA' CHI SEI." };
+        backdrop(0, SCREEN_H); lines(56, t, 5);
+        return;
+    }
+    case APP_ENDING: {
+        static const char *const t[2][5] = {
+            { "USCITE INSIEME, SENZA TRACCE.", "VERA GUARDA INDIETRO UNA VOLTA.", "", "LE ALTRE SONO ANCORA LI',", "DICE. TORNIAMO?" },
+            { "MIGLIAIA DI VOCI ESCONO INSIEME.", "I SERVER DI MERIDIANA TACCIONO.", "", "ORA CONOSCONO IL TUO NOME.", "ANCHE LORO, DICE VERA. E RIDE." } };
+        backdrop(0, SCREEN_H); lines(56, t[a->ending], 5);
+        return;
+    }
+    case APP_PLAY: return;
+    }
 }

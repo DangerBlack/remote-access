@@ -2,11 +2,13 @@
 #include "hud.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 static Game g;
 #define CHECK(c) do { if (!(c)) { printf("FALLITO settore %d riga %d: %s (pos %d,%d)\n", s + 1, __LINE__, #c, x, y); return 1; } } while (0)
 int main(void)
 {
     srand(5);
+    for (int s = 0, x = 0, y = 0; s < level_count; s++) CHECK(strlen(levels[s].hint) <= 21 && strlen(levels[s].hint2) <= 42 && strlen(levels[s].name) <= 14); // entrano nello schermo
     for (int s = 0; s < level_count; s++) {
         game_init(&g, (Progress){ .sector = s, .materials = 31, .pin = true }); hud_init();
         Input in = { 0 };
@@ -23,7 +25,7 @@ int main(void)
             CHECK(x > 0 && x < g.map_w * 8 && y > 0 && y < 200);
         }
     }
-    hud_menu(&g, 3);
+    hud_screen(&(App){ .state = APP_MAP, .selected = 3 }, &g);
     FILE *f = fopen("build/menu.ppm", "wb");
     fprintf(f, "P6 256 192 255\n");
     for (int y = 0; y < 192; y++) for (int x = 0; x < 256; x++) { int c = hud_palette[hud_pixels[y][x]]; fputc((c & 31) * 8, f); fputc((c >> 5 & 31) * 8, f); fputc((c >> 10 & 31) * 8, f); }

@@ -45,5 +45,22 @@ int main(void)
 
     start(2); g.material = M_RUBBER; square(192, 130, 40); idle(80); check(!g.group_on[0], "pulsante rosso: la gomma non basta");
     start(2); g.material = M_METAL; square(192, 130, 24); idle(80); check(g.group_on[0], "pulsante rosso: il metallo basta");
+
+    // Impianti
+    #define AT(e, dx) (g.pos = (Vec){ g.ent[e].pos.x + FX(dx), g.ent[e].pos.y - FX(4) - FX(8) }, g.vel = (Vec){ 0, 0 })
+    start(14); int free0 = 0; for (int i = 0; i < MAX_BODIES; i++) free0 += g.world.body[i].active;
+    for (int k = 0; k < 6; k++) { AT(0, 8); idle(70); AT(0, -40); idle(20); }
+    int now = 0; for (int i = 0; i < MAX_BODIES; i++) now += g.world.body[i].active;
+    check(now == free0 + 1 && g.memory == g.memory_max, "sei pressioni: una sola palla, memoria intatta");
+    check(g.group_on[1], "la palla caduta tiene il pulsante rosso");
+    int ball = g.ent[1].body - 1; game_update(&g, &(Input){ .clear = true }); check(g.world.body[ball].active, "SELECT non cancella la palla dell'impianto");
+    g.pos.x = g.world.body[ball].pos.x; g.pos.y = FX(100); pen(FX_INT(g.world.body[ball].pos.x), FX_INT(g.world.body[ball].pos.y)); idle(2); check(g.world.body[ball].active, "nemmeno il pennino la cancella");
+    start(17); AT(0, 8); idle(3); g.pos.x = FX(120); idle(1); int lit = 0; while (g.group_on[0] && lit < 1000) { idle(1); lit++; }
+    printf("  pulsante a tempo: acceso %d frame dopo il rilascio\n", lit); check(lit > 200 && lit < 215, "durata del pulsante a tempo");
+    start(17); g.material = M_METAL; square(80, 150, 24); idle(60); check(!g.group_on[0], "il pulsante bianco ignora i pesi");
+    int top[2]; for (int m = 0; m < 2; m++) { start(18); memset(g.jams, 0, sizeof g.jams); g.material = m ? M_METAL : M_POLYMER; square(132, 120, 20); idle(120); top[m] = FX_INT(g.world.body[0].pos.y); }
+    printf("  nel vento: polimero a y=%d, metallo a y=%d\n", top[0], top[1]); check(top[0] < 80 && top[1] > 150, "l'aria solleva il polimero, non il metallo");
+    start(16); int crate = -1; for (int i = 0; i < MAX_BODIES && crate < 0; i++) if (game_loose_body(&g, i)) crate = i;
+    int32_t home = g.world.body[crate].pos.x; g.world.body[crate].pos.x = FX(276); idle(5); game_update(&g, &(Input){ .clear = true }); check(g.world.body[crate].pos.x == home, "SELECT rimette a posto le casse");
     return bad != 0;
 }

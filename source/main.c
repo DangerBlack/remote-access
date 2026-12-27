@@ -1,10 +1,11 @@
-#include "game.h"
+#include "app.h"
 #include "hud.h"
 #include "scene.h"
 #include <gl2d.h>
 #include <nds.h>
 
 static Game g;
+static App app;
 #ifdef PROFILE
 volatile int profile_lines, profile_game, profile_scene;
 static int lines(void) { return (REG_VCOUNT - 192 + 263) % 263; }
@@ -69,12 +70,6 @@ static void read_input(Input *in, u32 held, u32 down)
 }
 #endif
 
-static void start_sector(Progress p)
-{
-    game_init(&g, p);
-    hud_init();
-}
-
 int main(void)
 {
     videoSetMode(MODE_0_3D);
@@ -88,55 +83,55 @@ int main(void)
     soundEnable();
     glEnable(GL_BLEND);
 
-    // Finché non c'è un salvataggio, dal menu si entra in qualsiasi settore.
-    Progress progress = { .unlocked = level_count - 1 };
+    app_init(&app);
 #ifdef REPLAY
-    progress = replay_progress;
+    game_init(&g, replay_progress);
+    hud_init();
+    app.state = APP_PLAY;
+#else
+    bool pen_lock = false, pen_was = false; // il tocco che preme un pulsante non deve anche disegnare
 #endif
-    bool menu = false;
-    int selected = 0, win_timer = 0;
-    start_sector(progress);
 
     while (1) {
         scanKeys();
-        u32 down = keysDown();
         Input in = { 0 };
+        uint32_t events = 0;
 #ifdef REPLAY
-        (void)down; (void)menu; (void)selected; (void)win_timer;
         if (next_input(&in)) {
             game_update(&g, &in);
             scene_update(&g);
             replay_won = g.won; replay_deaths = g.deaths;
         }
+        events = g.events;
 #else
-        if (down & KEY_START) { menu = !menu; selected = g.progress.sector; game_cancel_stroke(&g); }
-        if (menu) {
-            if (down & KEY_DOWN && selected < g.progress.unlocked) selected++;
-            if (down & KEY_UP && selected > 0) selected--;
-            if (down & KEY_A) { progress = g.progress; progress.sector = selected; start_sector(progress); menu = false; win_timer = 0; }
-        } else {
-            read_input(&in, keysHeld(), down);
+        u32 down = keysDown();
+        read_input(&in, keysHeld(), down);
+        AppState before = app.state;
+        int focus = app.focus, selected = app.selected;
+        app_update(&app, &g, &(UiInput){ .up = down & KEY_UP, .down = down & KEY_DOWN, .a = down & KEY_A, .b = down & KEY_B, .start = down & KEY_START,
+                                         .tap = in.touch && !pen_was, .tx = in.tx, .ty = in.ty });
+        pen_was = in.touch;
+        if (app.new_sector) hud_init();
+        if (app.state != before) pen_lock = true;
+        else if (app.state == APP_PLAY) {
+            if (!in.touch) pen_lock = false;
+            if (pen_lock) in.touch = false;
             game_update(&g, &in);
             scene_update(&g);
+            events = g.events;
         }
-        if (!menu && g.won && ++win_timer > 120) {
-            win_timer = 0;
-            progress = g.progress;
-            if (progress.sector + 1 < level_count) progress.sector++;
-            if (progress.sector > progress.unlocked) progress.unlocked = progress.sector;
-            start_sector(progress);
-        }
+        if (app.state != before || focus != app.focus || selected != app.selected) events = EV_SELECT;
 #endif
 #ifdef PROFILE
         int t0 = lines();
 #endif
-        scene_draw(&g);
+        if (app.state == APP_PLAY) scene_draw(&g); else scene_screen(&app, &g);
 #ifdef PROFILE
         int t1 = lines();
 #endif
-        if (menu) hud_menu(&g, selected); else hud_draw(&g);
+        if (app.state == APP_PLAY) hud_draw(&g); else hud_screen(&app, &g);
         glFlush(0);
-        play_events(menu ? 0 : g.events);
+        play_events(events);
 #ifdef PROFILE
         profile_lines = REG_VCOUNT;
         profile_game = t0; profile_scene = t1;

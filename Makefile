@@ -12,7 +12,7 @@ DEFINES :=
 rom: build/arm7.elf
 	$(RUN) make -f $(CORE)/sys/default_makefiles/rom_arm9/Makefile BLOCKSDS=$(CORE) \
 	  NAME=$(NAME) ARM7ELF=build/arm7.elf NDSTOOL_ARGS="-h 0x200 -uc 0 -pass" DEFINES="$(DEFINES)" \
-	  GAME_TITLE="Prototipo" GAME_SUBTITLE="Barra di gomma" GAME_AUTHOR=homebrew
+	  GAME_TITLE="Traccia" GAME_SUBTITLE="Trenta firewall" GAME_AUTHOR=homebrew
 
 build/arm7.elf: $(wildcard arm7/source/*) arm7/iwram.ld arm7/iwram.specs arm7/Makefile.generic
 	mkdir -p build
@@ -23,16 +23,19 @@ build/arm7.elf: $(wildcard arm7/source/*) arm7/iwram.ld arm7/iwram.specs arm7/Ma
 HOST := gcc -std=gnu11 -Wall -Wextra -O1 -g -fsanitize=address,undefined -Isource
 
 # Fisica, HUD e un bot che completa ogni settore. `make replay` ripete le partite nella ROM vera.
-test:
-	mkdir -p build
-	$(HOST) source/physics.c tests/test_physics.c -o build/test_physics
-	$(HOST) source/game.c source/levels.c source/physics.c source/hud.c tests/test_hud.c -o build/test_hud
-	$(HOST) source/game.c source/levels.c source/physics.c tests/bot.c -o build/bot
-	$(HOST) source/game.c source/levels.c source/physics.c tests/test_rules.c -o build/test_rules
-	./build/test_rules
-	./build/test_physics
-	./build/test_hud
-	./build/bot
+# Le prove sono indipendenti: "make -j8 test" le esegue insieme.
+LOGIC := source/game.c source/levels.c source/physics.c
+TESTS := physics rules shapes levels hud app bot
+test: $(TESTS:%=check-%)
+check-physics: SRC = source/physics.c
+check-rules check-shapes check-levels check-bot: SRC = $(LOGIC)
+check-hud check-app: SRC = $(LOGIC) source/app.c source/hud.c
+check-%:
+	@mkdir -p build
+	$(HOST) $(SRC) $(if $(filter bot,$*),tests/bot.c,tests/test_$*.c) -lm -o build/$(if $(filter bot,$*),bot,test_$*)
+	./build/$(if $(filter bot,$*),bot,test_$*)
+.PHONY: test
+
 
 replay: test
 	tests/emulator/run.sh

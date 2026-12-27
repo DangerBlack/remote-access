@@ -1,5 +1,7 @@
 // Schermo di gioco: poligoni 2D disegnati con l'hardware 3D.
 #include "scene.h"
+#include "hud.h"
+#include <string.h>
 #include <gl2d.h>
 #include <nds.h>
 
@@ -88,7 +90,7 @@ static void draw_background(void)
 
 static void draw_map(const Game *g)
 {
-    static const u16 door_colors[MAX_GROUPS] = { RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10), RGB15(20, 10, 26), RGB15(24, 24, 24) };
+    static const u16 door_colors[MAX_GROUPS] = { RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10), RGB15(20, 10, 26), RGB15(24, 24, 24), RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10) };
     int x0 = cam / TILE, x1 = x0 + SCREEN_W / TILE;
     if (x0 < 0) x0 = 0;
     if (x1 >= g->map_w) x1 = g->map_w - 1;
@@ -154,10 +156,19 @@ static void quad(const Vec v[4], int color)
 }
 static void shape(const Body *b, int32_t grow, int color)
 {
+    if (b->sides) {
+        Vec v[MAX_SIDES];
+        int n = body_outline(b, v), x[MAX_SIDES], y[MAX_SIDES];
+        if (b->hh + grow < FX(1)) return;
+        int32_t k = (int32_t)((int64_t)(b->hh + grow) * FX(1) / b->hh);
+        for (int i = 0; i < n; i++) { x[i] = FX_INT(b->pos.x + fxmul(v[i].x - b->pos.x, k)) - cam; y[i] = FX_INT(b->pos.y + fxmul(v[i].y - b->pos.y, k)); }
+        for (int i = 1; i + 1 < n; i++) glTriangleFilled(x[0], y[0], x[i], y[i], x[i + 1], y[i + 1], color);
+        return;
+    }
     Body t = *b;
     t.hw += grow; t.hh += grow;
     if (t.hw < FX(1) || t.hh < FX(1)) return;
-    if (!b->circle) { Vec v[4]; body_corners(&t, v); quad(v, color); return; }
+    if (!b->circle) { Vec v[MAX_SIDES]; body_outline(&t, v); quad(v, color); return; }
     static const s16 ring[13][2] = { { 4096, 0 }, { 3547, 2048 }, { 2048, 3547 }, { 0, 4096 }, { -2048, 3547 }, { -3547, 2048 }, { -4096, 0 }, { -3547, -2048 }, { -2048, -3547 }, { 0, -4096 }, { 2048, -3547 }, { 3547, -2048 }, { 4096, 0 } };
     int x = FX_INT(b->pos.x) - cam, y = FX_INT(b->pos.y);
     for (int i = 0; i < 12; i++)
@@ -181,8 +192,8 @@ static void draw_bodies(const Game *g)
             if (b->hh > FX(4)) shape(b, -FX(2), dim(c, b->owned && b->hp ? 2 + b->hp : clear ? 5 : 4)); // il bordo resta chiaro
         }
         alpha(31, 2);
-        Vec v[4];
-        body_corners(b, v);
+        Vec v[MAX_SIDES];
+        body_outline(b, v);
         if (anchored || b->pinned) {
             if (b->pinned) { int y = FX_INT(b->pos.y); box(x - 3, y - 3, 6, 6, C_PLAYER); box(x - 1, y - 1, 2, 2, C_SOLID); }
             else for (int k = 0; k < 3; k += 2) box(FX_INT(v[k].x) - cam - 2, FX_INT(v[k].y) - 2, 4, 4, C_PLAYER);
@@ -259,6 +270,33 @@ static void draw_entities(const Game *g)
             if (e->on && tick & 4) glLine(x, y - 4, x2, y2 - 4 - (tick & 3), C_PLAYER);
             break;
         }
+        case E_BUTTON: { // rotondo e bianco: lo premi tu, non un peso
+            int w = e->w * TILE, left = e->dir ? w * e->timer / (e->dir * 30) : 0;
+            u16 c = e->on ? RGB15(8, 30, 14) : C_PLAYER;
+            box(x - 4, y - 5, w, 1, RGB15(14, 16, 20)); box(x - 2, y - (e->on ? 6 : 9), w - 4, e->on ? 1 : 4, c);
+            if (left > w) left = w;
+            if (left > 0) box(x - 4, y + 3, left, 3, C_SHOT);
+            break;
+        }
+        case E_DISPENSER:
+            box(x - e->w / 2 - 4, y - 4, e->w + 8, 7, C_SOLID); box(x - e->w / 2 - 4, y + 3, e->w + 8, 2, e->timer ? C_SHOT : colors[e->dir]);
+            box(x - e->w / 2 - 4, y + 5, 3, 5, C_SOLID); box(x + e->w / 2 + 1, y + 5, 3, 5, C_SOLID);
+            break;
+        case E_FAN: {
+            int l = x - 4, r = x2 + 4, t = y - 4, h = y2 + 4 - t;
+            if (!e->dir) box(l, y2 + 2, r - l, 2, e->on ? C_EDGE : RGB15(7, 8, 11));
+            if (!e->on) break;
+            alpha(9, 53);
+            if (e->dir) { // vento laterale: scie orizzontali
+                int w = r - l;
+                for (int k = 0; k * 8 < h - 4; k++) for (int j = 0; j < w; j += 64) { int o = (k * 29 + j + tick * 3) % w; if (e->dir == 2) o = w - 1 - o; box(l + o, t + 4 + k * 8, 12, 1, C_EDGE); }
+                alpha(31, 2);
+                break;
+            }
+            for (int k = 0; k * 7 < r - l - 3; k++) for (int j = 0; j < 3; j++) { int o = (k * 37 + j * h / 3 + h * 8 - tick * 2 % h) % h; box(l + 3 + k * 7, t + o, 1, o + 12 > h ? h - o : 12, C_EDGE); }
+            alpha(31, 2);
+            break;
+        }
         case E_RECEIVER: box(x - 5, y - 5, 10, 10, RGB15(8, 10, 14)); box(x - 3, y - 3, 6, 6, e->on ? RGB15(8, 30, 14) : RGB15(14, 6, 6)); break;
         default:
             if (e->on) break;
@@ -284,7 +322,9 @@ static void draw_toolbar(const Game *g)
         if (i < M_COUNT && game_jammed(g, g->pos.x, i)) { box(x + 3, 6, 20, 3, C_DANGER); continue; }
         if (i == M_COUNT) { box(x + 4, 6, 18, 3, RGB15(20, 21, 23)); box(x + 11, 4, 4, 7, C_PLAYER); }
     }
-    if (g->owned) { // cancella tutto
+    bool loose = false;
+    for (int i = 0; i < MAX_BODIES; i++) loose |= game_loose_body(g, i);
+    if (g->owned || loose) { // cancella tutto
         box(229, 1, 24, 13, RGB15(12, 4, 6));
         for (int k = 0; k < 2; k++) { glLine(237 + k, 4, 244 + k, 11, C_PLAYER); glLine(244 + k, 4, 237 + k, 11, C_PLAYER); }
     }
@@ -301,6 +341,7 @@ static void draw_player(const Game *g)
         }
     alpha(31, 4);
     // Si schiaccia sul rimbalzo e si allunga in velocità; la collisione non cambia.
+    if (g->unseen) alpha(tick / 8 & 1 ? 12 : 22, 4); // non ancora visibile alle difese
     int w = 10, h = 12;
     if (g->squash > 6) { w = 14; h = 8; }
     else if (!g->on_ground && (g->vel.y < -FX(2.5) || g->vel.y > FX(3))) { w = 8; h = 14; }
@@ -337,5 +378,56 @@ void scene_draw(const Game *g)
         if (p->life && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) box(x, y, p->life > 10 ? 2 : 1, p->life > 10 ? 2 : 1, p->color);
     }
     draw_toolbar(g);
+    glEnd2D();
+}
+
+static void label(int x, int y, const char *s, int c) // ingrandito due volte, a strisce verticali
+{
+    for (; *s; s++, x += 12)
+        for (int col = 0; col < 5; col++) {
+            int bits = hud_glyph(*s, col);
+            for (int row = 0; row < 7; row++) {
+                int from = row;
+                while (row < 7 && bits >> row & 1) row++;
+                if (row > from) box(x + col * 2, y + from * 2, 2, (row - from) * 2, c);
+            }
+        }
+}
+void scene_screen(const App *a, const Game *g)
+{
+    static int t;
+    t++;
+    cam = 0;
+    glBegin2D();
+    draw_background();
+    // Cinque firewall concentrici: quelli violati hanno una breccia, il punto rosa corre lungo il prossimo.
+    int now = a->state == APP_CARD ? layer_of(a->next.sector) : a->state == APP_PAUSE ? layer_of(g->progress.sector) : a->state == APP_ENDING ? LAYERS : t / 150 % LAYERS;
+    for (int i = 0; i < LAYERS; i++) {
+        int w = 122 - i * 22, h = 90 - i * 16, x0 = 128 - w, x1 = 127 + w, y0 = 96 - h, y1 = 95 + h, thick = i == now ? 2 : 1;
+        int c = i < now ? RGB15(12, 5, 11) : i == now ? RGB15(14, 22, 27) : RGB15(5, 8, 13);
+        box(x0, y0, 2 * w, thick, c); box(x0, y1 - thick + 1, 2 * w, thick, c);
+        int gap = i < now ? 14 : 0, side = i & 1;
+        for (int k = 0; k < 2; k++) {
+            int x = k ? x1 - thick + 1 : x0;
+            if (k == side && gap) { box(x, y0, thick, h - gap, c); box(x, 96 + gap, thick, h - gap, c); }
+            else box(x, y0, thick, 2 * h, c);
+        }
+        if (i != now) continue;
+        int p = t * 3 % (4 * (w + h)), x, y;
+        if (p < 2 * w) { x = x0 + p; y = y0; }
+        else if ((p -= 2 * w) < 2 * h) { x = x1; y = y0 + p; }
+        else if ((p -= 2 * h) < 2 * w) { x = x1 - p; y = y1; }
+        else { x = x0; y = y1 - (p - 2 * w); }
+        box(x - 3, y - 3, 6, 6, C_RUBBER); box(x - 1, y - 1, 2, 2, C_PLAYER);
+    }
+    const char *l[5];
+    int n = app_buttons(a, l);
+    for (int i = 0; i < n; i++) {
+        int y = app_button_y(n, i);
+        bool on = i == a->focus;
+        box(BUTTON_X, y, BUTTON_W, BUTTON_H, on ? C_RUBBER : RGB15(7, 10, 15));
+        box(BUTTON_X + 1, y + 1, BUTTON_W - 2, BUTTON_H - 2, on ? RGB15(9, 4, 8) : RGB15(2, 3, 6));
+        label(128 - (int)strlen(l[i]) * 6 + 1, y + 5, l[i], on ? C_PLAYER : RGB15(18, 22, 25));
+    }
     glEnd2D();
 }

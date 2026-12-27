@@ -1,0 +1,29 @@
+# Percorre avvio, menu, storia, gioco, pausa e mappa nella ROM vera, col pennino.
+import os, sys
+os.environ['SDL_VIDEODRIVER'] = 'dummy'; os.environ['SDL_AUDIODRIVER'] = 'dummy'
+from desmume.emulator import DeSmuME
+from desmume.controls import Keys, keymask
+from PIL import Image
+rom = sys.argv[1]
+sym = dict(l.split()[::2][::-1] for l in open(rom + '.sym') if len(l.split()) == 3)
+e = DeSmuME(); e.open(rom); e.volume_set(0)
+state = lambda: e.memory.unsigned.read_byte(int(sym['app'], 16))
+shots = []
+def run(n):
+    for _ in range(n): e.cycle(False)
+def shot(): shots.append(e.screenshot().convert('RGB'))
+def tap(count, i):
+    e.input.touch_set_pos(128, 96 - count * 18 + i * 36 + 18); run(6); e.input.touch_release(); run(12)
+def key(k): e.input.keypad_add_key(keymask(k)); run(4); e.input.keypad_rm_key(keymask(k)); run(12)
+def expect(s, what): print('ok     ' if state() == s else f'FALLITO (stato {state()})', what)
+run(90); shot(); expect(0, 'titolo')
+tap(1, 0); shot(); expect(1, 'menu')
+tap(3, 2); shot(); expect(2, 'comandi'); tap(1, 0)
+tap(3, 0); shot(); expect(4, 'storia')
+tap(1, 0); run(30); shot(); expect(8, 'gioco')
+key(Keys.KEY_START); shot(); expect(5, 'pausa')
+tap(5, 2); shot(); expect(3, 'mappa')
+tap(4, 1); tap(4, 2); run(20); shot(); expect(8, 'settore scelto dalla mappa')
+sheet = Image.new('RGB', (264 * 4 - 8, 392 * 2 - 8), (32, 32, 40))
+for i, im in enumerate(shots): sheet.paste(im, (i % 4 * 264, i // 4 * 392))
+sheet.resize((sheet.width * 3 // 2, sheet.height * 3 // 2), 0).save(rom + '.png')

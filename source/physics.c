@@ -68,6 +68,40 @@ void body_init(Body *b, bool circle, int32_t hw, int32_t hh, Vec pos, int32_t de
     b->friction = FX(0.5);
     b->gravity = V16(0.18);
 }
+bool body_init_poly(Body *b, const Vec *pts, int n, int32_t density)
+{
+    // Coordinate relative al primo punto: niente traboccamenti lontano dall'origine.
+    int64_t area2 = 0, sx = 0, sy = 0, in = 0;
+    for (int i = 1; i + 1 < n; i++) {
+        Vec p = sub(pts[i], pts[0]), q = sub(pts[i + 1], pts[0]);
+        int64_t k = ((int64_t)p.x * q.y - (int64_t)p.y * q.x) >> FX_SHIFT;
+        area2 += k; sx += k * (p.x + q.x); sy += k * (p.y + q.y);
+    }
+    if (n < 3 || n > MAX_SIDES || area2 < FX(16)) return false;
+    Vec c = { pts[0].x + (int32_t)(sx / (3 * area2)), pts[0].y + (int32_t)(sy / (3 * area2)) };
+    body_init(b, false, FX(8), FX(8), c, density);
+    b->sides = n;
+    b->hw = 0; b->hh = FX(1000);
+    for (int i = 0; i < n; i++) {
+        b->v[i] = sub(pts[i], c);
+        int32_t r = vlen(b->v[i]) + 1;
+        if (r > b->hw) b->hw = r;
+    }
+    for (int i = 0; i < n; i++) {
+        Vec p = b->v[i], q = b->v[(i + 1) % n], d = normalize(sub(q, p));
+        b->nrm[i] = (Vec){ d.y, -d.x };
+        int32_t r = vdot(b->nrm[i], p);
+        if (r < b->hh) b->hh = r;
+        int64_t k = ((int64_t)p.x * q.y - (int64_t)p.y * q.x) >> FX_SHIFT;
+        in += k * ((int64_t)vdot(p, p) + vdot(p, q) + vdot(q, q));
+    }
+    b->mass = (int32_t)(area2 / 2 * density >> 16);
+    if (b->mass < 1024) b->mass = 1024;
+    b->inv_m = (int32_t)((1ll << 32) / b->mass);
+    int64_t inertia = b->mass * (in / area2 / 6) >> FX_SHIFT;
+    b->inv_i = (int32_t)((1ll << 40) / (inertia ? inertia : 1));
+    return true;
+}
 void body_rotate_to(Body *b, Vec dir) { b->c = dir.x * 256; b->s = dir.y * 256; }
 
 static Vec axis_x(const Body *b) { return (Vec){ b->c >> 8, b->s >> 8 }; }
@@ -81,7 +115,7 @@ static Vec rotate(const Body *b, Vec v)
     Vec u = axis_x(b);
     return (Vec){ fxmul(v.x, u.x) - fxmul(v.y, u.y), fxmul(v.x, u.y) + fxmul(v.y, u.x) };
 }
-void body_corners(const Body *b, Vec out[4])
+static void body_corners(const Body *b, Vec out[4])
 {
     Vec x = rotate(b, (Vec){ b->hw, 0 }), y = rotate(b, (Vec){ 0, b->hh });
     out[0] = (Vec){ b->pos.x - x.x - y.x, b->pos.y - x.y - y.y };
@@ -89,8 +123,40 @@ void body_corners(const Body *b, Vec out[4])
     out[2] = (Vec){ b->pos.x + x.x + y.x, b->pos.y + x.y + y.y };
     out[3] = (Vec){ b->pos.x - x.x + y.x, b->pos.y - x.y + y.y };
 }
+static Vec to_world(const Body *b, Vec l) { Vec r = rotate(b, l); return (Vec){ b->pos.x + r.x, b->pos.y + r.y }; }
+int body_outline(const Body *b, Vec out[MAX_SIDES])
+{
+    if (!b->sides) { body_corners(b, out); return 4; }
+    for (int i = 0; i < b->sides; i++) out[i] = to_world(b, b->v[i]);
+    return b->sides;
+}
+void body_bounds(const Body *b, Vec *lo, Vec *hi)
+{
+    if (!b->sides) {
+        Vec e;
+        body_extent(b, &e.x, &e.y);
+        *lo = sub(b->pos, e); *hi = (Vec){ b->pos.x + e.x, b->pos.y + e.y };
+        return;
+    }
+    Vec v[MAX_SIDES];
+    int n = body_outline(b, v);
+    *lo = *hi = v[0];
+    for (int i = 1; i < n; i++) {
+        if (v[i].x < lo->x) lo->x = v[i].x;
+        if (v[i].x > hi->x) hi->x = v[i].x;
+        if (v[i].y < lo->y) lo->y = v[i].y;
+        if (v[i].y > hi->y) hi->y = v[i].y;
+    }
+}
 void body_extent(const Body *b, int32_t *ex, int32_t *ey)
 {
+    if (b->sides) {
+        Vec lo, hi;
+        body_bounds(b, &lo, &hi);
+        *ex = b->pos.x - lo.x > hi.x - b->pos.x ? b->pos.x - lo.x : hi.x - b->pos.x;
+        *ey = b->pos.y - lo.y > hi.y - b->pos.y ? b->pos.y - lo.y : hi.y - b->pos.y;
+        return;
+    }
     if (b->circle) { *ex = *ey = b->hw; return; }
     int32_t c = absx(b->c >> 8), s = absx(b->s >> 8);
     *ex = fxmul(b->hw, c) + fxmul(b->hh, s);
@@ -116,6 +182,41 @@ static int32_t response_r(const Body *b, Vec r, Vec n)
 }
 int32_t body_response(const Body *b, Vec p, Vec n) { return response_r(b, sub(p, b->pos), n); }
 
+// Lato del poligono più lontano dal punto (in coordinate locali); la distanza è negativa dentro.
+static int far_side(const Body *b, Vec l, int32_t *dist)
+{
+    int best = 0;
+    *dist = -FX(1000);
+    for (int i = 0; i < b->sides; i++) {
+        int32_t d = vdot(b->nrm[i], sub(l, b->v[i]));
+        if (d > *dist) { *dist = d; best = i; }
+    }
+    return best;
+}
+static int32_t poly_hit_circle(const Body *b, Vec c, int32_t radius, Vec *n, Vec *p)
+{
+    int32_t dist;
+    Vec l = to_local(b, c);
+    int i = far_side(b, l, &dist);
+    if (dist >= radius) return 0;
+    Vec ln = b->nrm[i], a = b->v[i], e = b->v[(i + 1) % b->sides], q = { l.x - fxmul(ln.x, dist), l.y - fxmul(ln.y, dist) };
+    int32_t pen = radius - dist;
+    if (dist > 0) { // fuori: vicino a un vertice conta la distanza dal vertice
+        Vec t = { -ln.y, ln.x };
+        bool before = vdot(sub(l, a), t) < 0, after = vdot(sub(l, e), t) > 0;
+        if (before || after) {
+            q = before ? a : e;
+            Vec d = sub(l, q);
+            int32_t len = vlen(d);
+            if (len >= radius) return 0;
+            ln = normalize(d); pen = radius - len;
+        }
+    }
+    *n = rotate(b, ln);
+    *p = to_world(b, q);
+    return pen;
+}
+
 int32_t body_hit_circle(const Body *b, Vec c, int32_t radius, Vec *n, Vec *p)
 {
     int32_t reach = b->circle ? b->hw : b->hw + b->hh;
@@ -128,6 +229,7 @@ int32_t body_hit_circle(const Body *b, Vec c, int32_t radius, Vec *n, Vec *p)
         *p = (Vec){ b->pos.x + fxmul(n->x, b->hw), b->pos.y + fxmul(n->y, b->hw) };
         return b->hw + radius - l;
     }
+    if (b->sides) return poly_hit_circle(b, c, radius, n, p);
     Vec l = to_local(b, c), q = { clampx(l.x, b->hw), clampx(l.y, b->hh) }, d = sub(l, q), ln;
     int32_t pen;
     if (!d.x && !d.y) { // centro dentro il corpo: esce dalla faccia più vicina
@@ -177,9 +279,9 @@ static void collide_circle_level(World *w, int i)
 HOT static void collide_box_level(World *w, int i)
 {
     const Body *b = &w->body[i];
-    Vec v[4];
-    body_corners(b, v);
-    for (int k = 0; k < 4; k++) { // vertici del corpo dentro il livello
+    Vec v[MAX_SIDES];
+    int count = body_outline(b, v);
+    for (int k = 0; k < count; k++) { // vertici del corpo dentro il livello
         int tx = FX_INT(v[k].x) >> 3, ty = FX_INT(v[k].y) >> 3;
         if (!world_solid(w, tx, ty)) continue;
         int32_t fx = v[k].x - FX(tx * TILE), fy = v[k].y - FX(ty * TILE), best = FX(100);
@@ -188,6 +290,12 @@ HOT static void collide_box_level(World *w, int i)
         if (ty + 1 < MAP_H && !world_solid(w, tx, ty + 1) && FX(TILE) - fy < best) { best = FX(TILE) - fy; n = (Vec){ 0, -FX(1) }; }
         if (!world_solid(w, tx - 1, ty) && fx < best) { best = fx; n = (Vec){ FX(1), 0 }; }
         if (!world_solid(w, tx + 1, ty) && FX(TILE) - fx < best) { best = FX(TILE) - fx; n = (Vec){ -FX(1), 0 }; }
+        for (int dy = -1; best == FX(100) && dy <= 1; dy += 2) // punta nell'angolo tra due pareti: si esce in diagonale
+            for (int dx = -1; dx <= 1; dx += 2) {
+                if (best < FX(100) || (dy > 0 && ty + 1 >= MAP_H) || world_solid(w, tx + dx, ty + dy)) continue;
+                add_contact(w, i, -1, 80 + k, v[k], (Vec){ -dx * FX(1), 0 }, dx < 0 ? fx : FX(TILE) - fx);
+                best = dy < 0 ? fy : FX(TILE) - fy; n = (Vec){ 0, -dy * FX(1) };
+            }
         for (int up = 2; best == FX(100) && up < 5; up++) // sepolto in profondità: risale verso l'aria
             if (!world_solid(w, tx, ty - up)) { best = fy + FX((up - 1) * TILE); n = (Vec){ 0, FX(1) }; }
         if (best < FX(100)) add_contact(w, i, -1, k, v[k], n, best);
@@ -203,6 +311,12 @@ HOT static void collide_box_level(World *w, int i)
                 int dx = k & 1 ? 1 : -1, dy = k & 2 ? 1 : -1;
                 if (world_solid(w, tx + dx, ty) || world_solid(w, tx, ty + dy)) continue;
                 Vec c = { FX((tx + (k & 1)) * TILE), FX((ty + (k >> 1)) * TILE) }, l = to_local(b, c);
+                if (b->sides) {
+                    int32_t dist;
+                    int side = far_side(b, l, &dist);
+                    if (dist < 0) add_contact(w, i, -1, 8 + ((tx * 3 + ty * 7 + k) & 63), c, rotate(b, b->nrm[side]), -dist);
+                    continue;
+                }
                 int32_t px = b->hw - absx(l.x), py = b->hh - absx(l.y);
                 if (px <= 0 || py <= 0) continue;
                 Vec ln = px < py ? (Vec){ l.x < 0 ? -FX(1) : FX(1), 0 } : (Vec){ 0, l.y < 0 ? -FX(1) : FX(1) };
@@ -254,6 +368,54 @@ HOT static void collide_boxes(World *w, int ia, int ib)
     }
 }
 
+// Vertici (relativi a o) e normali nel livello, per qualunque corpo con i lati.
+static int poly_world(const Body *b, Vec o, Vec v[MAX_SIDES], Vec n[MAX_SIDES])
+{
+    int count = body_outline(b, v);
+    for (int i = 0; i < count; i++) v[i] = sub(v[i], o);
+    if (b->sides) for (int i = 0; i < count; i++) n[i] = rotate(b, b->nrm[i]);
+    else {
+        Vec x = axis_x(b);
+        n[0] = (Vec){ x.y, -x.x }; n[1] = x; n[2] = (Vec){ -x.y, x.x }; n[3] = (Vec){ -x.x, -x.y };
+    }
+    return count;
+}
+HOT static void collide_polys(World *w, int ia, int ib)
+{
+    Vec v[2][MAX_SIDES], nr[2][MAX_SIDES];
+    int count[2] = { poly_world(&w->body[ia], w->body[ia].pos, v[0], nr[0]), poly_world(&w->body[ib], w->body[ia].pos, v[1], nr[1]) };
+    int32_t best = -FX(1000);
+    int ref = 0, face = 0;
+    for (int r = 0; r < 2; r++)
+        for (int i = 0; i < count[r]; i++) { // asse di minima compenetrazione
+            int32_t low = FX(1000);
+            for (int k = 0; k < count[!r]; k++) {
+                int32_t d = vdot(nr[r][i], sub(v[!r][k], v[r][i]));
+                if (d < low) low = d;
+            }
+            if (low >= 0) return;
+            if (low > best + (r || i ? FX(0.1) : 0)) { best = low; ref = r; face = i; }
+        }
+    Vec n = nr[ref][face], *o = v[!ref];
+    int e = 0;
+    int32_t low = FX(2);
+    for (int i = 0; i < count[!ref]; i++) { int32_t d = vdot(nr[!ref][i], n); if (d < low) { low = d; e = i; } }
+    Vec p[2] = { o[e], o[(e + 1) % count[!ref]] }, a = v[ref][face], b = v[ref][(face + 1) % count[ref]], t = { -n.y, n.x };
+    for (int s = 0; s < 2; s++) { // ritaglia il segmento sui fianchi
+        int32_t d0 = s ? vdot(sub(p[0], b), t) : -vdot(sub(p[0], a), t), d1 = s ? vdot(sub(p[1], b), t) : -vdot(sub(p[1], a), t);
+        if (d0 > 0 && d1 > 0) return;
+        if ((d0 > 0) != (d1 > 0)) {
+            int32_t f = (int32_t)((int64_t)d0 * FX(1) / (d0 - d1));
+            p[d0 > 0 ? 0 : 1] = (Vec){ p[0].x + fxmul(p[1].x - p[0].x, f), p[0].y + fxmul(p[1].y - p[0].y, f) };
+        }
+    }
+    Vec out = ref ? (Vec){ -n.x, -n.y } : n, c = w->body[ia].pos; // da a verso b
+    for (int k = 0; k < 2; k++) {
+        int32_t pen = -vdot(sub(p[k], a), n);
+        if (pen > 0) add_contact(w, ia, ib, ref << 7 | face << 4 | e << 1 | k, (Vec){ p[k].x + c.x, p[k].y + c.y }, out, pen);
+    }
+}
+
 HOT static void find_contacts(World *w)
 {
     static Contact old[MAX_CONTACTS];
@@ -276,6 +438,7 @@ HOT static void find_contacts(World *w)
             int32_t pen;
             if (b->circle) { if ((pen = body_hit_circle(a, b->pos, b->hw, &n, &p))) add_contact(w, i, j, 0, p, n, pen); }
             else if (a->circle) { if ((pen = body_hit_circle(b, a->pos, a->hw, &n, &p))) add_contact(w, i, j, 0, p, (Vec){ -n.x, -n.y }, pen); }
+            else if (a->sides || b->sides) collide_polys(w, i, j);
             else collide_boxes(w, i, j);
         }
     }

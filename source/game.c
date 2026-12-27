@@ -65,6 +65,7 @@ static void respawn(Game *g)
     g->pos = g->checkpoint;
     g->vel = (Vec){ 0, 0 };
     g->on_ground = g->jumping = false;
+    g->unseen = true;
     g->coyote = g->jump_buffer = 0;
     memset(g->bullets, 0, sizeof g->bullets);
     game_cancel_stroke(g);
@@ -113,7 +114,10 @@ void game_init(Game *g, Progress progress)
         case OP_ENTITY: {
             Entity *e = &g->ent[entities++];
             *e = (Entity){ .type = i->kind, .group = i->group, .dir = i->arg, .w = i->x2 ? i->x2 : 2, .need = i->arg * V16(0.25),
-                           .pos = { at.x + FX(4), at.y + FX(4) }, .pos2 = { FX(i->x2 * TILE + 4), FX(i->y2 * TILE + 4) }, .aim = { -FX(1), 0 } };
+                           .pos = { at.x + FX(4), at.y + FX(4) }, 
+                           .pos2 = { FX(i->x2 * TILE + 4), FX(i->y2 * TILE + 4) }, .aim = { -FX(1), 0 } };
+            if (e->type == E_BUTTON) e->need = V16(0.25);
+            if (e->type == E_DISPENSER) { e->dir = i->arg & 7; e->state = i->arg >> 3; e->delay = i->y2 * 6; }
             if (e->type == E_LIBRARY) e->on = progress.materials >> i->arg & 1;
             if (e->type == E_PIN) e->on = progress.pin;
             if (e->type == E_RAM) e->on = progress.ram >> progress.sector & 1;
@@ -131,7 +135,7 @@ void game_init(Game *g, Progress progress)
     }
     for (int i = 0; i < MAX_ENTITIES; i++) {
         int t = g->ent[i].type;
-        if (t == E_TURRET || t == E_PLATE || t == E_TERMINALS || t == E_RECEIVER) g->group_used[g->ent[i].group] = true;
+        if (t == E_TURRET || t == E_PLATE || t == E_TERMINALS || t == E_RECEIVER || t == E_BUTTON) g->group_used[g->ent[i].group] = true;
     }
     for (int y = 0; y < MAP_H; y++)
         for (int x = 0; x < MAP_W; x++) {
@@ -202,10 +206,10 @@ static void player_bodies(Game *g)
             if (!pen) continue;
             if (pen > FX(6)) pen = FX(6); // move_x e move_y vogliono passi sotto una casella
             // Un bordo basso si scavalca camminando.
-            int32_t ex, ey;
-            body_extent(b, &ex, &ey);
+            Vec lo, hi;
+            body_bounds(b, &lo, &hi);
             if (s == 1 && g->coyote && b->material != M_RUBBER && absx(n.x) > FX(0.5) && (n.x > 0) != (g->vel.x > 0) && g->vel.x
-                && b->pos.y - ey > g->pos.y + HALF_H - FX(9) && !move_y(g, -FX(1.5))) {
+                && lo.y > g->pos.y + HALF_H - FX(9) && !move_y(g, -FX(1.5))) {
                 g->on_ground = true;
                 g->vel.y = 0;
                 break;
@@ -298,10 +302,12 @@ static void update_player(Game *g, const Input *in)
 
 static bool overlaps(const Body *b, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
-    int32_t ex, ey;
-    body_extent(b, &ex, &ey);
-    return b->pos.x + ex > x0 && b->pos.x - ex < x1 && b->pos.y + ey > y0 && b->pos.y - ey < y1;
+    Vec lo, hi;
+    body_bounds(b, &lo, &hi);
+    return hi.x > x0 && lo.x < x1 && hi.y > y0 && lo.y < y1;
 }
+
+static void send_home(Body *b) { b->pos = b->home; b->vel = (Vec){ 0, 0 }; b->w = 0; b->c = 1 << 20; b->s = 0; }
 
 static void update_bodies(Game *g)
 {
@@ -312,19 +318,19 @@ static void update_bodies(Game *g)
         if (b->material == M_AEROGEL && b->inv_m && b->vel.y > -V16(0.7)) b->vel.y -= V16(0.08); // sale piano
         if (b->material == M_AEROGEL && b->vel.y < -V16(0.7)) b->vel.y = -V16(0.7);
         if (b->material == M_ICE && b->owned && --b->timer <= 0) { remove_body(g, b); continue; }
-        int32_t ex, ey;
-        body_extent(b, &ex, &ey);
-        Vec feet = { b->pos.x, b->pos.y + ey - FX(1) };
-        bool lost = b->pos.y > FX(200) || (b->inv_m && tile_fx(g, feet) == T_HAZARD);
+        Vec lo, hi;
+        body_bounds(b, &lo, &hi);
+        Vec feet = { b->pos.x, hi.y - FX(1) };
+        bool lost = b->pos.y > FX(200) || b->pos.y < 0 || (b->inv_m && tile_fx(g, feet) == T_HAZARD);
         if (b->owned && !lost) {
-            Vec corners[5];
-            body_corners(b, corners);
-            corners[4] = b->pos;
-            for (int k = 0; k < 5; k++) lost |= tile_fx(g, corners[k]) == T_SCAN;
+            Vec corners[MAX_SIDES + 1];
+            int count = body_outline(b, corners);
+            corners[count] = b->pos;
+            for (int k = 0; k <= count; k++) lost |= tile_fx(g, corners[k]) == T_SCAN;
         }
         if (!lost) continue;
         if (b->owned) remove_body(g, b);
-        else { b->pos = b->home; b->vel = (Vec){ 0, 0 }; b->w = 0; b->c = 1 << 20; b->s = 0; }
+        else send_home(b);
     }
 }
 
@@ -357,7 +363,7 @@ static void update_turret(Game *g, Entity *e)
     }
     Vec d = sub(g->pos, e->pos);
     int sx = FX_INT(e->pos.x) - g->cam_x; // mai sotto tiro di qualcosa che non si vede
-    bool sees = sx > -8 && sx < SCREEN_W + 8 && absx(d.x) < SIGHT && absx(d.y) < SIGHT && vlen(d) < SIGHT && line_of_sight(g, e->pos, g->pos);
+    bool sees = !g->unseen && sx > -8 && sx < SCREEN_W + 8 && absx(d.x) < SIGHT && absx(d.y) < SIGHT && vlen(d) < SIGHT && line_of_sight(g, e->pos, g->pos);
     switch (e->state) {
     case TURRET_IDLE:
         if (sees) { e->state = TURRET_AIM; e->timer = AIM_FRAMES; e->aim = normalize(d); }
@@ -440,6 +446,50 @@ static bool circuit_closed(const Game *g, const Entity *e)
     return live & end;
 }
 
+static bool standing_on(const Game *g, const Entity *e)
+{
+    int32_t x0 = e->pos.x - FX(4), x1 = x0 + FX(e->w * TILE), y1 = e->pos.y - FX(4);
+    return g->on_ground && g->pos.x + HALF_W > x0 && g->pos.x - HALF_W < x1 && absx(g->pos.y + HALF_H - y1) < FX(4);
+}
+
+// Lancia una palla (o una cassa) quando il suo gruppo si accende. Ne esiste una sola: ripremere la richiama.
+static void update_dispenser(Game *g, Entity *e)
+{
+    bool on = g->group_on[e->group];
+    if (on && !e->on && !e->timer) e->timer = e->delay + 1;
+    e->on = on;
+    if (!e->timer || --e->timer) return;
+    Body *b = e->body ? &g->world.body[e->body - 1] : free_body(g);
+    if (!b) return;
+    e->body = (int)(b - g->world.body) + 1;
+    int32_t r = FX(e->w) / 2;
+    body_init(b, !e->state, r, r, (Vec){ e->pos.x, e->pos.y + r + FX(6) }, materials[e->dir].density);
+    set_material(b, e->dir);
+    b->timer = 0;
+    g->events |= EV_BUILD;
+}
+
+// Colonna d'aria: solleva te e ciò che è leggero; il metallo resta giù.
+static void update_fan(Game *g, Entity *e)
+{
+    e->on = !g->group_used[e->group] || g->group_on[e->group];
+    if (!e->on) return;
+    int32_t x0 = e->pos.x - FX(4), x1 = e->pos2.x + FX(4), y0 = e->pos.y - FX(4), y1 = e->pos2.y + FX(4);
+    if (g->pos.x > x0 && g->pos.x < x1 && g->pos.y > y0 && g->pos.y < y1 ) {
+        int side = e->dir == 1 ? 1 : -1; // 0 in su, 1 a destra, 2 a sinistra
+        if (!e->dir) { if (g->vel.y > -FX(2)) g->vel.y -= GRAVITY + FX(0.14); g->jumping = false; }
+        else if (g->on_ground) g->carry += side * FX(1.2);
+        else if (side * g->vel.x < FX(3.2)) g->vel.x += side * FX(0.16);
+    }
+    for (int i = 0; i < MAX_BODIES; i++) {
+        Body *b = &g->world.body[i];
+        if (!b->active || !b->inv_m || b->pos.x < x0 || b->pos.x > x1 || b->pos.y < y0 || b->pos.y > y1) continue;
+        int32_t push = (int32_t)((int64_t)V16(0.16) * FX(1) / materials[b->material].density);
+        if (!e->dir) { if (b->vel.y > -V16(1.5)) b->vel.y -= push; }
+        else if ((e->dir == 1 ? b->vel.x : -b->vel.x) < V16(2)) b->vel.x += e->dir == 1 ? push : -push;
+    }
+}
+
 static void update_entities(Game *g)
 {
     int deaths = g->deaths;
@@ -450,7 +500,7 @@ static void update_entities(Game *g)
         case E_LASER: if (g->deaths == deaths) update_laser(g, e); break;
         case E_PLATE: {
             int32_t x0 = e->pos.x - FX(4), x1 = x0 + FX(e->w * TILE), y1 = e->pos.y - FX(4), load = 0;
-            if (g->on_ground && g->pos.x + HALF_W > x0 && g->pos.x - HALF_W < x1 && absx(g->pos.y + HALF_H - y1) < FX(4)) load += e->need > V16(2) ? 0 : V16(1);
+            if (standing_on(g, e)) load += e->need > V16(2) ? 0 : V16(1);
             bool on[MAX_BODIES] = { false };
             for (int k = 0; k < MAX_BODIES; k++) {
                 const Body *b = &g->world.body[k];
@@ -475,6 +525,13 @@ static void update_entities(Game *g)
             e->on = load >= e->need;
             break;
         }
+        case E_BUTTON: // sente solo il personaggio e resta acceso per un po'
+            if (standing_on(g, e)) e->timer = e->dir * 30 + 1;
+            if (e->timer) e->timer--;
+            e->on = e->timer > 0 || standing_on(g, e);
+            break;
+        case E_DISPENSER: update_dispenser(g, e); break;
+        case E_FAN: update_fan(g, e); break;
         case E_TERMINALS: e->on = circuit_closed(g, e); break;
         case E_RECEIVER: e->on = e->timer > 0; if (e->timer) e->timer--; break;
         case E_LIBRARY: case E_RAM: case E_PIN:
@@ -494,7 +551,7 @@ static void update_entities(Game *g)
         bool on = true;
         for (int i = 0; i < MAX_ENTITIES; i++) {
             const Entity *e = &g->ent[i];
-            if (e->group == k && (e->type == E_TURRET || e->type == E_PLATE || e->type == E_TERMINALS || e->type == E_RECEIVER)) on &= e->on;
+            if (e->group == k && (e->type == E_TURRET || e->type == E_PLATE || e->type == E_TERMINALS || e->type == E_RECEIVER || e->type == E_BUTTON)) on &= e->on;
         }
         if (on == g->group_on[k]) continue;
         // Una porta aspetta solo il personaggio: le forme incastrate vengono cancellate.
@@ -508,13 +565,13 @@ static void update_entities(Game *g)
         if (blocked) continue;
         for (int i = 0; i < MAX_BODIES && !on; i++) {
             Body *b = &g->world.body[i];
-            int32_t ex, ey;
-            if (!b->active || !b->owned) continue;
-            body_extent(b, &ex, &ey);
+            Vec lo, hi;
+            if (!b->active || !b->inv_m) continue;
+            body_bounds(b, &lo, &hi);
             bool wedged = false;
-            for (int ty = FX_INT(b->pos.y - ey) >> 3; ty <= FX_INT(b->pos.y + ey) >> 3; ty++)
-                for (int tx = FX_INT(b->pos.x - ex) >> 3; tx <= FX_INT(b->pos.x + ex) >> 3; tx++) wedged |= tile_at(g, tx, ty) == T_DOOR + k;
-            if (wedged) remove_body(g, b);
+            for (int ty = FX_INT(lo.y) >> 3; ty <= FX_INT(hi.y) >> 3; ty++)
+                for (int tx = FX_INT(lo.x) >> 3; tx <= FX_INT(hi.x) >> 3; tx++) wedged |= tile_at(g, tx, ty) == T_DOOR + k;
+            if (wedged) { if (b->owned) remove_body(g, b); else send_home(b); }
         }
         g->group_on[k] = on;
         g->events |= EV_SWITCH;
@@ -566,16 +623,72 @@ static void update_bullets(Game *g)
 
 // ---------------------------------------------------------------- Compilazione delle forme
 
+static int64_t turn(Vec a, Vec b, Vec c) { return (int64_t)(b.x - a.x) * (c.y - a.y) - (int64_t)(b.y - a.y) * (c.x - a.x); }
+// Contorno convesso del tratto, in senso orario; restituisce i vertici e il doppio dell'area.
+static int stroke_hull(const Game *g, Vec *h, int64_t *area2)
+{
+    Vec p[MAX_STROKE];
+    int n = g->strokes, k = 0;
+    for (int i = 0; i < n; i++) { // il tratto è già quasi ordinato a pezzi: basta l'inserimento
+        Vec v = g->stroke[i];
+        int j = i;
+        for (; j && (p[j - 1].x > v.x || (p[j - 1].x == v.x && p[j - 1].y > v.y)); j--) p[j] = p[j - 1];
+        p[j] = v;
+    }
+    for (int i = 0; i < n; i++) { while (k >= 2 && turn(h[k - 2], h[k - 1], p[i]) <= 0) k--; h[k++] = p[i]; }
+    for (int i = n - 2, low = k + 1; i >= 0; i--) { while (k >= low && turn(h[k - 2], h[k - 1], p[i]) <= 0) k--; h[k++] = p[i]; }
+    k--;
+    *area2 = 0;
+    for (int i = 1; i + 1 < k; i++) *area2 += turn(h[0], h[i], h[i + 1]);
+    return k;
+}
+// Toglie gli angoli meno importanti finché resta un poligono semplice.
+static int simplify(Vec *h, int n, int64_t area2)
+{
+    while (n > 3) {
+        int worst = 0;
+        int64_t least = INT64_MAX;
+        for (int i = 0; i < n; i++) {
+            int64_t t = turn(h[(i + n - 1) % n], h[i], h[(i + 1) % n]);
+            if (t < least) { least = t; worst = i; }
+        }
+        if (n <= MAX_SIDES && least * 100 > area2 * 10) break;
+        n--;
+        for (int i = worst; i < n; i++) h[i] = h[i + 1];
+    }
+    return n;
+}
+// Quanto il contorno somiglia a un cerchio (4 pi area / perimetro², in percento), senza contare lo schiacciamento.
+static int roundness(const Vec *h, int n, int64_t area2, int32_t w, int32_t ht)
+{
+    int32_t around = 0, k = (int32_t)((int64_t)w * FX(1) / (ht + 1));
+    for (int i = 0; i < n; i++) { Vec d = sub(h[(i + 1) % n], h[i]); around += vlen((Vec){ d.x, fxmul(d.y, k) }); }
+    return (int)((area2 * k >> FX_SHIFT) * 628 / ((int64_t)around * around + 1));
+}
+// Quattro lati quasi dritti: chi disegna voleva un rettangolo.
+static bool upright(const Vec *h, int n)
+{
+    for (int i = 0; i < n; i++) {
+        Vec d = sub(h[(i + 1) % n], h[i]);
+        int32_t x = absx(d.x), y = absx(d.y);
+        if ((x < y ? x : y) * 4 > (x < y ? y : x)) return false;
+    }
+    return n == 4;
+}
+
 static BuildError place(const Game *g, Body *b) // spazio libero per cubi e cerchi
 {
-    int32_t cx = b->pos.x, cy = b->pos.y, r = b->hw - FX(1), h = b->hh - FX(1);
+    int32_t cx = b->pos.x, cy = b->pos.y;
+    Vec lo, hi;
+    body_bounds(b, &lo, &hi);
+    lo = (Vec){ lo.x - cx + FX(1), lo.y - cy + FX(1) }; hi = (Vec){ hi.x - cx - FX(1), hi.y - cy - FX(1) };
     static const int8_t shifts[][2] = { { 0, 0 }, { 0, -4 }, { 0, -8 }, { 4, 0 }, { -4, 0 }, { 8, 0 }, { -8, 0 }, { 0, -12 }, { 0, 6 }, { 0, -16 } };
     BuildError err = ERR_BLOCKED;
     for (unsigned i = 0; i < sizeof shifts / sizeof *shifts; i++) {
         b->pos = (Vec){ cx + FX(shifts[i][0]), cy + FX(shifts[i][1]) };
         bool blocked = false, readonly = false;
-        for (int ty = FX_INT(b->pos.y - h) >> 3; ty <= FX_INT(b->pos.y + h) >> 3; ty++)
-            for (int tx = FX_INT(b->pos.x - r) >> 3; tx <= FX_INT(b->pos.x + r) >> 3; tx++) {
+        for (int ty = FX_INT(b->pos.y + lo.y) >> 3; ty <= FX_INT(b->pos.y + hi.y) >> 3; ty++)
+            for (int tx = FX_INT(b->pos.x + lo.x) >> 3; tx <= FX_INT(b->pos.x + hi.x) >> 3; tx++) {
                 int t = tile_at(g, tx, ty);
                 blocked |= level_solid(g, tx, ty) || t == T_HAZARD;
                 readonly |= t == T_READONLY || t == T_SCAN || t >= T_DOOR;
@@ -595,11 +708,9 @@ BuildError game_plan(const Game *g, Body *out)
     Vec a = g->stroke[0], b = g->stroke[g->strokes - 1];
     // Un tratto che torna vicino all'inizio è una forma chiusa.
     int32_t path = 0, x0 = a.x, x1 = a.x, y0 = a.y, y1 = a.y;
-    int64_t area = 0;
     for (int i = 0; i < g->strokes; i++) {
-        Vec p = g->stroke[i], q = g->stroke[(i + 1) % g->strokes];
-        if (i + 1 < g->strokes) path += vlen(sub(q, p));
-        area += (int64_t)(p.x - a.x) * (q.y - a.y) - (int64_t)(q.x - a.x) * (p.y - a.y);
+        Vec p = g->stroke[i];
+        if (i + 1 < g->strokes) path += vlen(sub(g->stroke[i + 1], p));
         if (p.x < x0) x0 = p.x;
         if (p.x > x1) x1 = p.x;
         if (p.y < y0) y0 = p.y;
@@ -614,12 +725,23 @@ BuildError game_plan(const Game *g, Body *out)
         if (h < FX(SHAPE_MIN)) h = FX(SHAPE_MIN);
         if (w > FX(SHAPE_MAX)) w = FX(SHAPE_MAX);
         if (h > FX(SHAPE_MAX)) h = FX(SHAPE_MAX);
-        // Quanta parte del riquadro è piena: cerchio 0,79, quadrato 1, rombo 0,5.
-        int64_t fill = (area < 0 ? -area : area) / 2 * 100 / ((int64_t)(x1 - x0 + 1) * (y1 - y0 + 1));
-        bool circle = fill > 62 && fill < 86 && w * 10 < h * 16 && h * 10 < w * 16;
+        // Quanta parte del riquadro è piena: cerchio 0,79, rettangolo quasi 1, triangolo e rombo 0,5.
+        Vec hull[MAX_STROKE + 1], mid = { (x0 + x1) / 2, (y0 + y1) / 2 };
+        int64_t area2;
+        int sides = stroke_hull(g, hull, &area2);
+        int64_t fill = area2 / 2 * 100 / ((int64_t)(x1 - x0 + 1) * (y1 - y0 + 1));
+        bool circle = w * 10 < h * 16 && h * 10 < w * 16 && roundness(hull, sides, area2, x1 - x0, y1 - y0) >= 92;
         if (circle) w = h = (w + h) / 2;
+        else sides = simplify(hull, sides, area2);
         cost = fxmul((w + h) * 3 / 4, m->cost) >> FX_SHIFT;
-        body_init(out, circle, w / 2, h / 2, (Vec){ (x0 + x1) / 2, (y0 + y1) / 2 }, m->density);
+        if (circle || fill >= 86 || (fill >= 72 && upright(hull, sides))) body_init(out, circle, w / 2, h / 2, mid, m->density);
+        else { // tutto il resto segue il tratto, con pochi lati
+            int32_t big = x1 - x0 > y1 - y0 ? x1 - x0 : y1 - y0, scale = big > FX(SHAPE_MAX) ? (int32_t)((int64_t)FX(SHAPE_MAX) * FX(1) / big) : FX(1), around = 0;
+            for (int i = 0; i < sides; i++) hull[i] = (Vec){ mid.x + fxmul(hull[i].x - mid.x, scale), mid.y + fxmul(hull[i].y - mid.y, scale) };
+            for (int i = 0; i < sides; i++) around += vlen(sub(hull[(i + 1) % sides], hull[i]));
+            if (!body_init_poly(out, hull, sides, m->density) || out->hh < FX(3)) return ERR_THIN;
+            cost = fxmul(around * 3 / 8, m->cost) >> FX_SHIFT;
+        }
         out->active = false;
         err = place(g, out);
     } else {
@@ -663,13 +785,24 @@ BuildError game_plan(const Game *g, Body *out)
     return ERR_NONE;
 }
 
+bool game_loose_body(const Game *g, int i)
+{
+    const Body *b = &g->world.body[i];
+    if (!b->active || b->owned || !b->inv_m) return false;
+    for (int k = 0; k < MAX_ENTITIES; k++) if (g->ent[k].type == E_DISPENSER && g->ent[k].body == i + 1) return false;
+    return true;
+}
+
 static void toolbar(Game *g, int x)
 {
     int slot = x / 28;
     g->events |= EV_SELECT;
     if (slot < M_COUNT && g->progress.materials >> slot & 1) g->material = slot;
     else if (slot == 5 && g->progress.pin) g->pin_tool = !g->pin_tool;
-    else if (x >= 224) { for (int i = 0; i < MAX_BODIES; i++) if (g->world.body[i].active && g->world.body[i].owned) remove_body(g, &g->world.body[i]); }
+    else if (x >= 224) for (int i = 0; i < MAX_BODIES; i++) { // cancella le forme e rimette a posto le casse
+        if (g->world.body[i].active && g->world.body[i].owned) remove_body(g, &g->world.body[i]);
+        else if (game_loose_body(g, i)) send_home(&g->world.body[i]);
+    }
     else g->events &= ~EV_SELECT;
 }
 
@@ -718,9 +851,12 @@ static void update_drawing(Game *g, const Input *in)
     g->events |= EV_BUILD;
 }
 
+void game_give_up(Game *g) { die(g); }
+
 void game_update(Game *g, const Input *in)
 {
     g->events = 0;
+    if (in->left || in->right || in->jump_pressed) g->unseen = false;
     if (in->clear) toolbar(g, 240);
     if (in->pin) toolbar(g, 5 * 28);
     if (in->cycle) {

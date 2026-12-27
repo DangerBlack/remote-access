@@ -78,7 +78,7 @@ La barra di gomma resta dove la tracci; le altre cadono, a meno che non abbiano 
 
 ## Stato (2026-12-27)
 
-Quattordici settori: gomma, polimero, metallo, perno, ghiaccio, aerogel, nucleo, catapulta, catena, filtro, economia, staffetta, flipper, kernel.
+Trenta settori. 1-14: gomma, polimero, metallo, perno, ghiaccio, aerogel, nucleo, catapulta, catena, filtro, economia, staffetta, flipper, kernel. 15-30: erogatore, rampa, stanza bianca, cronometro, corrente, finestre, pallina, galleria, scorta, a catena, torre, biliardo, contrappeso, assedio, blackout, origine.
 Dal secondo in poi ognuno ha un bonus da +16 di memoria. Un bot li completa tutti, anche nella ROM dentro l'emulatore:
 dimostra che sono risolvibili, non che siano divertenti o della difficoltà giusta.
 
@@ -115,3 +115,25 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 ## Settori misti
 11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
 Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.
+
+## Forme fedeli al tratto (prova, ramo prova-poligoni)
+- Un tratto chiuso diventa: cerchio se è abbastanza tondo, rettangolo se ha quattro lati quasi dritti, altrimenti un poligono convesso da 3 a 6 lati che segue il disegno.
+- Le rientranze vengono riempite: una stella diventa un pentagono, una L perde l'incavo. Le forme troppo sottili sono rifiutate.
+- Il costo in memoria segue il perimetro, il peso segue l'area. Nessun poligono supera i 40 px dei blocchi.
+- Prove: `tests/test_shapes.c` (riconoscimento e fisica), `tests/stress.py` (carico: 90 cubi, 91 poligoni, 92 dimostrazione).
+
+## Impianti (settori 15-30)
+- **Pulsante bianco** (`BUTTON`): sente solo il personaggio; può restare acceso per qualche mezzo secondo (barra gialla).
+- **Erogatore** (`DROP_BALL`, `DROP_CRATE`): quando il suo gruppo si accende lancia un oggetto, anche in ritardo. Ne esiste uno solo: ripremere lo richiama, quindi non ci si blocca. Non si cancella e lo scanner non lo tocca.
+- **Aria** (`FAN` in su, `WIND` di lato): muove il personaggio e i materiali leggeri, quasi per niente il metallo.
+- **Stanze viola**: non si disegna. Si usa ciò che c'è, o si disegna da una finestra.
+- **SELECT** cancella le forme e rimette a posto le casse del livello.
+- Prima di fissare una geometria si misura con una simulazione quante soluzioni diverse funzionano: se riesce solo in un punto esatto, la stanza va cambiata.
+
+## Storia e schermate
+- Titolo provvisorio: **TRACCIA** (il tratto che disegni, la traccia in rete, la pista che segui). Sei un netrunner: la corporation MERIDIANA tiene prigioniera VERA, un'IA e la tua ragazza. I trenta settori sono firewall. Niente voce guida e niente esperimenti: non deve ricordare Portal.
+- Cinque strati: perimetro (1-7), allarme (8-14), impianti (15-22: i pulsanti li accende Vera), celle (23-29), radice (30). La storia sta in una scheda di quattro righe all'ingresso di ogni strato, mai durante il gioco.
+- **Lo scopo si scopre giocando**: messaggio senza firma (strato 2), qualcuno che aiuta (3), il nome di Vera (4), chi è per te (5). Titolo, menu e prima scheda non devono anticiparlo.
+- Finale a scelta: liberare solo Vera in silenzio, o tutte le IA facendosi riconoscere.
+- `source/app.c` contiene titolo, menu, pausa, mappa, comandi, storia e finale; ogni schermata si usa col pennino o con croce e A.
+- Dopo una rinascita le torrette ti ignorano finché non ti muovi: si può pensare e disegnare con calma.
