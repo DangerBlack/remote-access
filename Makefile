@@ -4,6 +4,7 @@ CORE  := /opt/wonderful/thirdparty/blocksds/core
 RUN   := docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/work -w /work $(IMAGE)
 NAME  := prototipo
 DEFINES :=
+HEADER := -h 0x200 -uc 0 -pass
 
 .PHONY: rom test replay clean
 # Le R4 vecchie restano su "Loading" con le ROM BlocksDS standard: servono header
@@ -11,7 +12,7 @@ DEFINES :=
 # una prova sulla console: gli emulatori accettano entrambi i formati.
 rom: build/arm7.elf
 	$(RUN) make -f $(CORE)/sys/default_makefiles/rom_arm9/Makefile BLOCKSDS=$(CORE) \
-	  NAME=$(NAME) ARM7ELF=build/arm7.elf NDSTOOL_ARGS="-h 0x200 -uc 0 -pass" DEFINES="$(DEFINES)" \
+	  NAME=$(NAME) ARM7ELF=build/arm7.elf NDSTOOL_ARGS="$(HEADER)" DEFINES="$(DEFINES)" \
 	  GAME_TITLE="Remote Access" GAME_SUBTITLE="Trenta firewall" GAME_AUTHOR=homebrew
 
 build/arm7.elf: $(wildcard arm7/source/*) arm7/iwram.ld arm7/iwram.specs arm7/Makefile.generic
@@ -29,7 +30,7 @@ TESTS := physics rules shapes levels hud app bot
 test: $(TESTS:%=check-%)
 check-physics: SRC = source/physics.c
 check-rules check-shapes check-levels check-bot: SRC = $(LOGIC)
-check-hud check-app: SRC = $(LOGIC) source/app.c source/hud.c
+check-hud check-app: SRC = $(LOGIC) source/app.c source/save.c source/hud.c
 check-%:
 	@mkdir -p build
 	$(HOST) $(SRC) $(if $(filter bot,$*),tests/bot.c,tests/test_$*.c) -lm -o build/$(if $(filter bot,$*),bot,test_$*)
@@ -39,6 +40,7 @@ check-%:
 
 replay: test
 	tests/emulator/run.sh
+	tests/emulator/save.sh
 
 clean:
 	rm -rf build arm7/build $(NAME).nds

@@ -1,11 +1,15 @@
 #include "app.h"
 #include "hud.h"
+#include "save.h"
 #include "scene.h"
 #include <gl2d.h>
 #include <nds.h>
 
 static Game g;
 static App app;
+#ifdef SAVE_TEST
+volatile int force_win;
+#endif
 #ifdef PROFILE
 volatile int profile_lines, profile_game, profile_scene;
 static int lines(void) { return (REG_VCOUNT - 192 + 263) % 263; }
@@ -84,6 +88,11 @@ int main(void)
     glEnable(GL_BLEND);
 
     app_init(&app);
+#ifndef REPLAY
+    scanKeys();
+    app.no_card = !save_open(&app);
+    if ((keysHeld() & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) app_unlock_all(&app); // per le prove: L+R all'accensione
+#endif
 #ifdef REPLAY
     game_init(&g, replay_progress);
     hud_init();
@@ -111,6 +120,10 @@ int main(void)
         app_update(&app, &g, &(UiInput){ .up = down & KEY_UP, .down = down & KEY_DOWN, .a = down & KEY_A, .b = down & KEY_B, .start = down & KEY_START,
                                          .tap = in.touch && !pen_was, .tx = in.tx, .ty = in.ty });
         pen_was = in.touch;
+        if (app.save && !app.no_card) app.no_card = !save_write(&app);
+#ifdef SAVE_TEST
+        if (force_win) { force_win = 0; g.won = true; }
+#endif
         if (app.new_sector) hud_init();
         if (app.state != before) pen_lock = true;
         else if (app.state == APP_PLAY) {

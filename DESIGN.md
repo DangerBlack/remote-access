@@ -139,3 +139,10 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - Finale a scelta: uscire in due in silenzio, o aprire tutte le celle.
 - `source/app.c` contiene titolo, menu, pausa, mappa, comandi, storia e finale; ogni schermata si usa col pennino o con croce e A.
 - Dopo una rinascita le torrette ti ignorano finché non ti muovi: si può pensare e disegnare con calma.
+
+## Avanzamento e salvataggio
+- Si gioca un settore dopo l'altro. **Continua** riparte dall'ultimo raggiunto; **Settori** elenca solo quelli raggiunti, che si possono rigiocare senza perdere il punto. L+R all'accensione apre tutto e non salva (solo per le prove).
+- Si salva da soli: appena un settore è violato, quando si trova un ricordo e al finale. Dentro un settore non si salva: Continua riparte dal suo inizio.
+- File `remote.sav` nella cartella principale della SD, 1024 byte: due copie alternate con somma di controllo. Il gioco lo sovrascrive soltanto: non lo crea né lo allunga. Se manca, si gioca senza salvare e il menu lo dice.
+- **Quando si aggiorna la ROM non bisogna sostituire `remote.sav`.** Per crearlo la prima volta: `head -c 1024 /dev/zero > remote.sav`.
+- `tests/emulator/save.sh` prova riavvii e integrità su immagini FAT16 e FAT32.

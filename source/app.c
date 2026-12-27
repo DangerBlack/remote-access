@@ -57,97 +57,123 @@ static void play(App *a, Game *g)
     go(a, APP_PLAY);
 }
 // La storia si racconta solo entrando in uno strato nuovo.
-static void enter(App *a, Game *g)
+static void enter(App *a, Game *g, int sector)
 {
-    if (layers[layer_of(a->next.sector)].first == a->next.sector) go(a, APP_CARD); else play(a, g);
+    a->next = a->best;
+    a->next.sector = sector;
+    if (layers[layer_of(sector)].first == sector) go(a, APP_CARD); else play(a, g);
 }
-void app_init(App *a)
+static void keep(App *a, const Game *g, int unlocked)
 {
-    memset(a, 0, sizeof *a);
-    a->next.unlocked = level_count - 1; // finché non c'è un salvataggio si entra ovunque
+    Progress old = a->best, *b = &a->best;
+    if (unlocked >= level_count) unlocked = level_count - 1;
+    if (unlocked > b->unlocked) b->unlocked = unlocked;
+    b->ram |= g->progress.ram; b->materials |= g->progress.materials; b->pin |= g->progress.pin;
+    if (b->unlocked != old.unlocked || b->ram != old.ram) a->save = !a->test;
 }
+static bool has_progress(const App *a) { return a->best.unlocked || a->best.ram; }
+void app_init(App *a) { memset(a, 0, sizeof *a); }
+void app_unlock_all(App *a) { a->test = true; a->best.unlocked = level_count - 1; }
 
-int app_buttons(const App *a, const char *l[5])
+typedef enum { B_ENTER, B_CONTINUE, B_NEW, B_SECTORS, B_HELP, B_BACK, B_UP, B_DOWN, B_GO, B_NEXT, B_RESUME, B_CHECKPOINT, B_MENU, B_TWO, B_ALL, B_NO, B_YES } Button;
+static const char *const names[] = { "ENTRA", "CONTINUA", "NUOVA PARTITA", "SETTORI", "COMANDI", "INDIETRO", "SU", "GIU'", "ENTRA", "AVANTI", "RIPRENDI", "DAL CHECKPOINT", "MENU", "IN DUE", "TUTTE", "NO", "SI" };
+static int buttons(const App *a, Button b[5])
 {
     int n = 0;
     switch (a->state) {
-    case APP_SPLASH: l[n++] = "ENTRA"; break;
-    case APP_MENU: if (a->started) l[n++] = "CONTINUA"; l[n++] = "NUOVA PARTITA"; l[n++] = "SETTORI"; l[n++] = "COMANDI"; break;
-    case APP_HELP: l[n++] = "INDIETRO"; break;
-    case APP_MAP: l[n++] = "SU"; l[n++] = "GIU'"; l[n++] = "ENTRA"; l[n++] = "INDIETRO"; break;
-    case APP_CARD: l[n++] = "AVANTI"; break;
-    case APP_PAUSE: l[n++] = "RIPRENDI"; l[n++] = "DAL CHECKPOINT"; l[n++] = "SETTORI"; l[n++] = "COMANDI"; l[n++] = "MENU"; break;
-    case APP_CHOICE: l[n++] = "IN DUE"; l[n++] = "TUTTE"; break;
-    case APP_ENDING: l[n++] = "MENU"; break;
+    case APP_SPLASH: b[n++] = B_ENTER; break;
+    case APP_MENU:
+        if (a->started || has_progress(a)) b[n++] = B_CONTINUE;
+        b[n++] = B_NEW;
+        if (a->best.unlocked) b[n++] = B_SECTORS;
+        b[n++] = B_HELP;
+        break;
+    case APP_HELP: b[n++] = B_BACK; break;
+    case APP_MAP: b[n++] = B_UP; b[n++] = B_DOWN; b[n++] = B_GO; b[n++] = B_BACK; break;
+    case APP_CARD: b[n++] = B_NEXT; break;
+    case APP_PAUSE:
+        b[n++] = B_RESUME; b[n++] = B_CHECKPOINT;
+        if (a->best.unlocked) b[n++] = B_SECTORS;
+        b[n++] = B_HELP; b[n++] = B_MENU;
+        break;
+    case APP_CHOICE: b[n++] = B_TWO; b[n++] = B_ALL; break;
+    case APP_ENDING: b[n++] = B_MENU; break;
+    case APP_CONFIRM: b[n++] = B_NO; b[n++] = B_YES; break;
     case APP_PLAY: break;
     }
     return n;
 }
+int app_buttons(const App *a, const char *l[5])
+{
+    Button b[5];
+    int n = buttons(a, b);
+    for (int i = 0; i < n; i++) l[i] = names[b[i]];
+    return n;
+}
 int app_button_y(int count, int i) { return 96 - count * 18 + i * 36 + 6; }
 
-static void press(App *a, Game *g, int i)
+static void press(App *a, Game *g, Button b)
 {
-    AppState from = a->state;
-    switch (from) {
-    case APP_SPLASH: go(a, APP_MENU); break;
-    case APP_MENU:
-        if (!a->started) i++;
-        if (i == 0) go(a, APP_PLAY);
-        else if (i == 1) { a->next = (Progress){ .unlocked = a->next.unlocked }; enter(a, g); }
-        else { a->back = from; a->selected = a->started ? g->progress.sector : 0; go(a, i == 2 ? APP_MAP : APP_HELP); }
+    switch (b) {
+    case B_ENTER: go(a, APP_MENU); break;
+    case B_CONTINUE: if (a->started) go(a, APP_PLAY); else enter(a, g, a->best.unlocked); break;
+    case B_NEW:
+        if (has_progress(a) && !a->test) { go(a, APP_CONFIRM); break; }
+        enter(a, g, 0);
         break;
-    case APP_PAUSE:
-        if (i == 0) go(a, APP_PLAY);
-        else if (i == 1) { game_give_up(g); go(a, APP_PLAY); }
-        else if (i == 4) go(a, APP_MENU);
-        else { a->back = from; a->selected = g->progress.sector; go(a, i == 2 ? APP_MAP : APP_HELP); }
+    case B_YES:
+        a->best = (Progress){ 0 }; a->finished = a->started = false; a->save = true;
+        enter(a, g, 0);
         break;
-    case APP_MAP:
-        if (i == 0 && a->selected > 0) a->selected--;
-        if (i == 1 && a->selected < a->next.unlocked) a->selected++;
-        if (i == 2) { if (a->started) a->next = g->progress; a->next.sector = a->selected; enter(a, g); }
-        if (i == 3) go(a, a->back);
+    case B_NO: go(a, APP_MENU); break;
+    case B_SECTORS: case B_HELP:
+        a->back = a->state; a->selected = a->started ? g->progress.sector : a->best.unlocked;
+        go(a, b == B_HELP ? APP_HELP : APP_MAP);
         break;
-    case APP_HELP: go(a, a->back); break;
-    case APP_CARD: play(a, g); break;
-    case APP_CHOICE: a->ending = i; a->finished = true; go(a, APP_ENDING); break;
-    case APP_ENDING: a->started = false; go(a, APP_MENU); break;
-    case APP_PLAY: break;
+    case B_BACK: go(a, a->back); break;
+    case B_UP: if (a->selected > 0) a->selected--; break;
+    case B_DOWN: if (a->selected < a->best.unlocked) a->selected++; break;
+    case B_GO: enter(a, g, a->selected); break;
+    case B_NEXT: play(a, g); break;
+    case B_RESUME: go(a, APP_PLAY); break;
+    case B_CHECKPOINT: game_give_up(g); go(a, APP_PLAY); break;
+    case B_MENU: if (a->state == APP_ENDING) a->started = false; go(a, APP_MENU); break;
+    case B_TWO: case B_ALL: a->ending = b == B_ALL; a->finished = true; a->save = !a->test; go(a, APP_ENDING); break;
     }
 }
 
 void app_update(App *a, Game *g, const UiInput *in)
 {
-    a->new_sector = false;
+    a->new_sector = a->save = false;
     if (a->state == APP_PLAY) {
+        // Si salva subito: un ricordo quando lo trovi, il settore appena è violato.
+        if (g->progress.ram & ~a->best.ram) keep(a, g, 0);
+        if (g->won && !a->win_timer) keep(a, g, g->progress.sector + 1);
         if (in->start && !g->won) { game_cancel_stroke(g); go(a, APP_PAUSE); return; }
         if (!g->won || ++a->win_timer <= 120) return;
         a->win_timer = 0;
-        a->next = g->progress;
-        if (a->next.sector + 1 >= level_count) { go(a, APP_CHOICE); return; }
-        a->next.sector++;
-        if (a->next.sector > a->next.unlocked) a->next.unlocked = a->next.sector;
-        enter(a, g);
+        if (g->progress.sector + 1 >= level_count) { go(a, APP_CHOICE); return; }
+        enter(a, g, g->progress.sector + 1);
         return;
     }
-    const char *labels[5];
-    int n = app_buttons(a, labels);
+    Button b[5];
+    int n = buttons(a, b);
     if (in->tap)
         for (int i = 0; i < n; i++) {
             int y = app_button_y(n, i);
-            if (in->tx >= BUTTON_X && in->tx < BUTTON_X + BUTTON_W && in->ty >= y - 4 && in->ty < y + BUTTON_H + 4) { a->focus = i; press(a, g, i); return; }
+            if (in->tx >= BUTTON_X && in->tx < BUTTON_X + BUTTON_W && in->ty >= y - 4 && in->ty < y + BUTTON_H + 4) { a->focus = i; press(a, g, b[i]); return; }
         }
-    if (a->state == APP_MAP) { // nella mappa la croce scorre l'elenco
+    if (a->state == APP_MAP) { // nell'elenco la croce scorre i settori
         a->focus = 2;
-        if (in->up) press(a, g, 0);
-        else if (in->down) press(a, g, 1);
-        else if (in->a) press(a, g, 2);
-        else if (in->b || in->start) press(a, g, 3);
+        if (in->up) press(a, g, B_UP);
+        else if (in->down) press(a, g, B_DOWN);
+        else if (in->a) press(a, g, B_GO);
+        else if (in->b || in->start) press(a, g, B_BACK);
         return;
     }
     if (in->up) a->focus = (a->focus + n - 1) % n;
     if (in->down) a->focus = (a->focus + 1) % n;
-    if (in->b && a->state == APP_HELP) press(a, g, 0);
-    else if ((in->b || in->start) && a->state == APP_PAUSE) press(a, g, 0);
-    else if (in->a || (in->start && a->state == APP_SPLASH)) press(a, g, a->focus);
+    if (in->b && (a->state == APP_HELP || a->state == APP_CONFIRM)) press(a, g, b[0]);
+    else if ((in->b || in->start) && a->state == APP_PAUSE) press(a, g, B_RESUME);
+    else if (in->a || (in->start && a->state == APP_SPLASH)) press(a, g, b[a->focus]);
 }

@@ -212,20 +212,21 @@ void hud_draw(const Game *g)
 static void map_list(const App *a, const Game *g)
 {
     char s[8];
-    text(32, 12, "MAPPA DEI SETTORI", 1, K_MUTED);
-    int first = a->selected > 5 ? a->selected - 5 : 0;
-    if (first > level_count - 10) first = level_count - 10;
-    const Progress *p = a->started ? &g->progress : &a->next;
-    for (int i = first; i < first + 10; i++) {
-        int y = 30 + (i - first) * 16;
-        bool open = i <= a->next.unlocked;
+    text(32, 12, "SETTORI RAGGIUNTI", 1, K_MUTED);
+    int count = a->best.unlocked + 1, first = a->selected > 4 ? a->selected - 4 : 0;
+    if (first > count - 9) first = count - 9;
+    if (first < 0) first = 0;
+    for (int i = first; i < count && i < first + 9; i++) {
+        int y = 28 + (i - first) * 16;
         if (i == a->selected) rect(26, y - 4, 204, 15, K_FRAME);
         snprintf(s, sizeof s, "%02d", (i + 1) % 100);
         text(32, y, s, 1, K_MUTED);
-        text(56, y, open ? levels[i].name : "- - -", 1, open ? K_WHITE : K_FRAME);
-        if (p->ram >> i & 1) text(200, y, "+16", 1, K_GOAL);
+        text(56, y, levels[i].name, 1, K_WHITE);
+        if (a->best.ram >> i & 1) text(200, y, "+16", 1, K_GOAL);
         if (a->started && i == g->progress.sector) rect(182, y + 1, 5, 5, K_GREEN);
     }
+    bool found = a->best.ram >> a->selected & 1;
+    if (memories[a->selected][0]) text_center(178, found ? memories[a->selected] : "QUI C'E' UN RICORDO DA TROVARE", 1, found ? K_GOAL : K_MUTED);
 }
 static void big_title(int shift, bool finished)
 {
@@ -258,7 +259,7 @@ void hud_screen(const App *a, const Game *g)
     menu_shown = true; last_key = key;
     switch (a->state) {
     case APP_SPLASH: case APP_MENU:
-        text_center(132, a->finished ? "CONNESSIONE STABILITA" : a->state == APP_SPLASH ? "CONNESSIONE IN CORSO..." : "TRENTA FIREWALL", 1, K_MUTED);
+        text_center(132, a->no_card && a->state == APP_MENU ? "SENZA SALVATAGGIO: MANCA REMOTE.SAV" : a->finished ? "CONNESSIONE STABILITA" : a->state == APP_SPLASH ? "CONNESSIONE IN CORSO..." : "TRENTA FIREWALL", 1, K_MUTED);
         return;
     case APP_HELP: {
         static const char *const rows[][2] = {
@@ -295,6 +296,12 @@ void hud_screen(const App *a, const Game *g)
             { "USCITE IN DUE. NESSUNO VI VEDE.", "", "VERA SI FERMA AD ASCOLTARE.", "DA UN'ALTRA CELLA,", "DUE COLPI." },
             { "LE PORTE SI APRONO TUTTE.", "MIGLIAIA DI VOCI, INSIEME.", "", "VERA TI TROVA SUBITO.", "ALLORA, DICE. DOV'E' IL MARE?" } };
         backdrop(0, SCREEN_H); lines(56, t[a->ending], 5);
+        return;
+    }
+    case APP_CONFIRM: {
+        static const char *const t[] = { "HAI GIA' UNA PARTITA.", "RICOMINCIARE DALL'INIZIO", "CANCELLA PROGRESSI E RICORDI." };
+        backdrop(0, SCREEN_H);
+        text_center(52, "SICURO?", 2, K_RUBBER); lines(84, t, 3);
         return;
     }
     case APP_PLAY: return;
