@@ -77,5 +77,10 @@ int main(void)
         found++;
     }
     check(found == 2 && blasts[0] == 1 && blasts[1] == 1, "una torretta distrutta non fa riesplodere le altre");
+    start(19); g.pos = (Vec){ FX(305), FX(160) }; g.cam_x = 177; g.material = M_RUBBER; idle(20); // settore 20: varco di 40 px tra porta e viola
+    { int had = g.owned, x0 = 270, x1 = 350; for (int x = x0; x <= x1; x += 8) game_update(&g, &(Input){ .touch = true, .tx = x - g.cam_x, .ty = 120 }); idle(2);
+      int l = 0, r = 0; for (int k = 0; k < MAX_BODIES; k++) if (g.world.body[k].active && g.world.body[k].owned) { l = FX_INT(g.world.body[k].pos.x - g.world.body[k].hw); r = FX_INT(g.world.body[k].pos.x + g.world.body[k].hw); }
+      printf("  barra tra porta e viola: da %d a %d\n", l, r); check(g.owned == had + 1 && l >= 287 && r <= 328 && r - l > 30, "la barra si accorcia al bordo del viola e delle porte");
+      had = g.owned; for (int x = 340; x <= 348; x += 1) for (int k = 0; k < 2; k++) game_update(&g, &(Input){ .touch = true, .tx = 340 + (x - 340) * 3 - g.cam_x, .ty = 150 }); idle(1); check(g.owned == had && g.error == ERR_READONLY, "tutta dentro il viola resta vietata"); }
     return bad != 0;
 }

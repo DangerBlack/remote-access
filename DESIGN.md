@@ -107,6 +107,7 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 ## Regole nate dalle review avversarie
 - **Materiali disturbati** (`JAM`): in alcune stanze certi materiali non si compilano; l'icona è barrata. Serve a impedire che la gomma risolva tutto.
 - Le porte non restano incastrate: chiudendosi cancellano le forme. Non si disegna sulle porte.
+- Una barra che tocca il viola, una porta o un muro si accorcia al bordo; è rifiutata solo se non resta spazio.
 - I pulsanti rossi (peso oltre 2) contano solo il metallo. La barretta sotto ogni pulsante mostra il carico; conta anche ciò che è impilato.
 - Le torrette sono corazzate dall'alto, salvo `SOFT_TURRET`, e mirano solo se sono inquadrate.
 - Librerie e perno si raccolgono a qualunque altezza: non si possono saltare.

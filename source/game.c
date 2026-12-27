@@ -755,16 +755,18 @@ BuildError game_plan(const Game *g, Body *out)
         if (path > FX(32) && chord < path * 3 / 10) return ERR_PIN_BAR;
         if (FX_INT(chord) < BAR_MIN) return ERR_SHORT;
         if (len < BAR_MIN) return ERR_MEMORY;
-        // Il tratto viene ritagliato: salta l'inizio dentro un muro, si ferma al muro dopo.
+        // Il tratto viene ritagliato: salta l'inizio dentro un muro o una zona vietata, si ferma alla successiva.
         int start = -1, end = -1;
+        bool forbidden = false;
         for (int i = 0; i <= len; i++) {
             Vec p = { a.x + dir.x * i, a.y + dir.y * i };
             int t = tile_fx(g, p);
-            if (t == T_READONLY || t == T_SCAN || t >= T_DOOR) return ERR_READONLY;
-            if (level_solid_fx(g, p)) { if (start >= 0) break; }
+            bool no = t == T_READONLY || t == T_SCAN || t >= T_DOOR;
+            forbidden |= no;
+            if (no || level_solid_fx(g, p)) { if (start >= 0 && end - start >= BAR_MIN) break; start = -1; } // un frammento troppo corto non conta
             else { if (start < 0) start = i; end = i; }
         }
-        if (start < 0 || end - start < BAR_MIN) return ERR_BLOCKED;
+        if (start < 0 || end - start < BAR_MIN) return forbidden ? ERR_READONLY : ERR_BLOCKED;
         len = end - start;
         cost = fxmul(FX(len), m->cost) >> FX_SHIFT;
         Vec mid = { a.x + dir.x * start + dir.x * len / 2, a.y + dir.y * start + dir.y * len / 2 };
