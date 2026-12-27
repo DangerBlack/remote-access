@@ -1,4 +1,5 @@
 #include "app.h"
+#include "lang.h"
 #include <string.h>
 
 // Due scoperte separate: prima chi sei tu (un'IA, mai stata fuori), poi chi è Vera per te.
@@ -75,8 +76,8 @@ static bool has_progress(const App *a) { return a->best.unlocked || a->best.ram;
 void app_init(App *a) { memset(a, 0, sizeof *a); }
 void app_unlock_all(App *a) { a->test = true; a->best.unlocked = level_count - 1; }
 
-typedef enum { B_ENTER, B_CONTINUE, B_NEW, B_SECTORS, B_HELP, B_BACK, B_UP, B_DOWN, B_GO, B_NEXT, B_RESUME, B_CHECKPOINT, B_MENU, B_TWO, B_ALL, B_NO, B_YES } Button;
-static const char *const names[] = { "ENTRA", "CONTINUA", "NUOVA PARTITA", "SETTORI", "COMANDI", "INDIETRO", "SU", "GIU'", "ENTRA", "AVANTI", "RIPRENDI", "DAL CHECKPOINT", "MENU", "IN DUE", "TUTTE", "NO", "SI" };
+typedef enum { B_ENTER, B_CONTINUE, B_NEW, B_SECTORS, B_HELP, B_BACK, B_UP, B_DOWN, B_GO, B_NEXT, B_RESUME, B_CHECKPOINT, B_MENU, B_TWO, B_ALL, B_NO, B_YES, B_LANGUAGE } Button;
+static const char *const names[] = { "ENTRA", "CONTINUA", "NUOVA PARTITA", "SETTORI", "COMANDI", "INDIETRO", "SU", "GIU'", "ENTRA", "AVANTI", "RIPRENDI", "DAL CHECKPOINT", "MENU", "IN DUE", "TUTTE", "NO", "SI", "ENGLISH" };
 static int buttons(const App *a, Button b[5])
 {
     int n = 0;
@@ -86,7 +87,7 @@ static int buttons(const App *a, Button b[5])
         if (a->started || has_progress(a)) b[n++] = B_CONTINUE;
         b[n++] = B_NEW;
         if (a->best.unlocked) b[n++] = B_SECTORS;
-        b[n++] = B_HELP;
+        b[n++] = B_HELP; b[n++] = B_LANGUAGE;
         break;
     case APP_HELP: b[n++] = B_BACK; break;
     case APP_MAP: b[n++] = B_UP; b[n++] = B_DOWN; b[n++] = B_GO; b[n++] = B_BACK; break;
@@ -126,6 +127,7 @@ static void press(App *a, Game *g, Button b)
         enter(a, g, 0);
         break;
     case B_NO: go(a, APP_MENU); break;
+    case B_LANGUAGE: language = (language + 1) % LANGUAGES; a->save = !a->test; break; // il pulsante porta il nome dell'altra lingua
     case B_SECTORS: case B_HELP:
         a->back = a->state; a->selected = a->started ? g->progress.sector : a->best.unlocked;
         go(a, b == B_HELP ? APP_HELP : APP_MAP);

@@ -30,7 +30,7 @@ TESTS := physics rules shapes levels hud app bot
 test: $(TESTS:%=check-%)
 check-physics: SRC = source/physics.c
 check-rules check-shapes check-levels check-bot: SRC = $(LOGIC)
-check-hud check-app: SRC = $(LOGIC) source/app.c source/save.c source/hud.c
+check-hud check-app: SRC = $(LOGIC) source/app.c source/save.c source/hud.c source/lang.c
 check-%:
 	@mkdir -p build
 	$(HOST) $(SRC) $(if $(filter bot,$*),tests/bot.c,tests/test_$*.c) -lm -o build/$(if $(filter bot,$*),bot,test_$*)

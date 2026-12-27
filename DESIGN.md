@@ -149,3 +149,10 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - Si salva da soli: appena un settore è violato, quando si trova un ricordo e al finale. Dentro un settore non si salva: Continua riparte dal suo inizio.
 - File `remote.sav` nella cartella principale della SD, 1024 byte: due copie alternate con somma di controllo. Il gioco lo crea al primo salvataggio, poi ne riscrive una copia per volta. Se la scheda non risponde si gioca senza salvare e il menu lo dice.
 - `tests/emulator/save.sh` prova riavvii e integrità su immagini FAT16 e FAT32.
+
+## Lingue
+- Italiano e inglese. I testi nel codice sono in italiano; `source/lang.c` contiene le coppie e `tr()` traduce al momento del disegno.
+- Il pulsante nel menu porta il nome dell'altra lingua, così lo riconosce anche chi non legge quella attiva.
+- Prima scelta: la lingua del DS (italiano, altrimenti inglese). Poi vale quella salvata nel byte 16 di ogni copia (0 = salvataggio vecchio, nessuna scelta).
+- Un testo nuovo va aggiunto anche in `lang.c`: `test_app` fallisce se manca la traduzione o se non entra nello schermo.
+- La storia in inglese è riscritta: gli indizi devono restare ambigui quanto in italiano.

@@ -21,6 +21,6 @@ int layer_of(int sector);
 void app_init(App *a);
 void app_unlock_all(App *a); // per le prove
 void app_update(App *a, Game *g, const UiInput *in);
-int app_buttons(const App *a, const char *labels[5]);
+int app_buttons(const App *a, const char *labels[5]); // nomi in italiano: chi disegna li traduce
 int app_button_y(int count, int i);
 #endif

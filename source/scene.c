@@ -1,5 +1,6 @@
 // Schermo di gioco: poligoni 2D disegnati con l'hardware 3D.
 #include "scene.h"
+#include "lang.h"
 #include "hud.h"
 #include <string.h>
 #include <gl2d.h>
@@ -443,7 +444,8 @@ void scene_screen(const App *a, const Game *g)
         bool on = i == a->focus;
         box(BUTTON_X, y, BUTTON_W, BUTTON_H, on ? C_RUBBER : RGB15(7, 10, 15));
         box(BUTTON_X + 1, y + 1, BUTTON_W - 2, BUTTON_H - 2, on ? RGB15(9, 4, 8) : RGB15(2, 3, 6));
-        label(128 - (int)strlen(l[i]) * 6 + 1, y + 5, l[i], on ? C_PLAYER : RGB15(18, 22, 25));
+        const char *name = tr(l[i]);
+        label(128 - (int)strlen(name) * 6 + 1, y + 5, name, on ? C_PLAYER : RGB15(18, 22, 25));
     }
     glEnd2D();
 }

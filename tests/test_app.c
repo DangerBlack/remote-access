@@ -1,5 +1,6 @@
 // Percorsi tra le schermate, avanzamento e salvataggio; ogni schermata viene anche disegnata.
 #include "hud.h"
+#include "lang.h"
 #include "save.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +59,30 @@ int main(void)
     check(drawn, "tutti i caratteri esistono nel font"); check(told, "un ricordo per ogni bonus di memoria");
     for (int s = 0; s < APP_PLAY; s++) for (int k = 0; k < 2; k++) { App b = { .state = s, .started = k, .best.unlocked = k }; const char *t[5]; int m = app_buttons(&b, t); fits &= app_button_y(m, 0) >= 0 && app_button_y(m, m - 1) + BUTTON_H <= SCREEN_H; for (int i = 0; i < m; i++) fits &= strlen(t[i]) * 12 <= BUTTON_W; }
     check(fits, "testi e pulsanti entrano nello schermo");
+    // Le due lingue: ogni testo tradotto, disegnabile e dentro lo schermo.
+    int untranslated = 0, wide = 0; hud_overflow = NULL;
+    for (language = LANG_EN; language >= LANG_IT; language--) {
+        tr_missing = NULL;
+        for (int i = 0; i < n; i++) for (const char *c = tr(all[i]); *c; c++) if (*c != ' ' && !(hud_glyph(*c, 1) | hud_glyph(*c, 2))) { bad++; printf("  manca '%c' in: %s\n", *c, tr(all[i])); }
+        for (int s = 0; s < level_count; s++) { wide += strlen(tr(levels[s].name)) > 14 || strlen(tr(levels[s].hint)) > 21 || strlen(tr(levels[s].hint2)) > 42; if (strlen(tr(levels[s].hint)) > 21) puts(tr(levels[s].hint)); }
+        for (int s = 0; s < APP_PLAY; s++) for (int sel = 0; sel < level_count; sel++) {
+            App b = { .state = s, .selected = sel, .started = sel & 1, .finished = sel & 2, .no_card = sel & 4, .ending = sel & 1, .best.unlocked = level_count - 1, .best.ram = sel & 1 ? ~0u : 0, .next.sector = sel };
+            const char *t[5]; int m = app_buttons(&b, t); for (int i = 0; i < m; i++) if (strlen(tr(t[i])) * 12 > BUTTON_W) { wide++; puts(tr(t[i])); }
+            hud_screen(&b, &g); if (tr_missing) { printf("  senza traduzione: %s\n", tr_missing); tr_missing = NULL; untranslated++; }
+        }
+        for (int s = 0; s < level_count; s++) for (int k = 0; k < 24; k++) { // suggerimenti, errori, raccolte, morte, vittoria
+            game_init(&g, (Progress){ .sector = s, .materials = 31, .pin = true }); hud_init();
+            g.material = k % M_COUNT; g.pin_tool = k & 1;
+            if (k >= 1 && k <= 9) { g.error = k; g.error_timer = 9; } else if (k >= 10 && k < 15) { g.pickup = E_LIBRARY; g.pickup_arg = k - 10; g.pickup_timer = 9; }
+            else if (k == 15) { g.pickup = E_PIN; g.pickup_timer = 9; } else if (k == 16) { g.pickup = E_RAM; g.pickup_timer = 9; } else if (k == 17) g.lost_timer = 9; else if (k == 18) g.won = true;
+            hud_draw(&g); hud_draw(&g); if (tr_missing) { printf("  senza traduzione: %s\n", tr_missing); tr_missing = NULL; untranslated++; }
+        }
+    }
+    language = LANG_IT; if (hud_overflow) printf("  esce dallo schermo: %s\n", hud_overflow);
+    check(!untranslated, "tutto è tradotto in inglese"); check(!wide && !hud_overflow, "le due lingue entrano nello schermo");
+    app_init(&a); a.state = APP_MENU; saves = 0; tap("ENGLISH"); check(language == LANG_EN && saves == 1 && a.state == APP_MENU, "il menu cambia lingua e la salva");
+    save_encode(f, &p, false, 9); check(save_language(f) == LANG_EN && save_pick(f, &q, &fin, &seq) == 0 && q.unlocked == 5, "la lingua sta nel salvataggio, i progressi restano"); f[16] = 0; check(save_language(f) == -1, "salvataggi vecchi: vale la lingua della console");
+    tap("ENGLISH"); check(language == LANG_IT, "e torna in italiano");
     srand(3); for (int i = 0; i < 60000; i++) { if (a.state == APP_PLAY && rand() % 40 == 0) g.won = true; step((UiInput){ .up = rand() % 5 == 0, .down = rand() % 5 == 0, .a = rand() % 5 == 0, .b = rand() % 9 == 0, .start = rand() % 9 == 0, .tap = rand() % 5 == 0, .tx = rand() % 256, .ty = rand() % 192 }); if (a.selected < 0 || a.selected > level_count - 1 || a.best.unlocked >= level_count) { bad++; break; } }
     check(!bad, "60000 input casuali");
     return bad != 0;

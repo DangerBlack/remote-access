@@ -1,4 +1,5 @@
 #include "hud.h"
+#include "lang.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -49,8 +50,10 @@ static void frame(int x, int y, int w, int h, int c)
     rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c);
     rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c);
 }
-static void text(int x, int y, const char *s, int scale, int c)
+const char *hud_overflow; // ultimo testo uscito dallo schermo, per i test
+static void glyphs(int x, int y, const char *s, int scale, int c)
 {
+    if (x < 0 || x + (int)strlen(s) * 6 * scale - scale > SCREEN_W) hud_overflow = s;
     for (; *s; s++, x += 6 * scale) {
         const char *p = strchr(font_chars, *s);
         if (!p || x < 0 || x + 5 * scale > SCREEN_W) continue;
@@ -63,9 +66,11 @@ static void text(int x, int y, const char *s, int scale, int c)
         }
     }
 }
+static void text(int x, int y, const char *s, int scale, int c) { glyphs(x, y, tr(s), scale, c); }
 static void text_center(int y, const char *s, int scale, int c)
 {
-    text((SCREEN_W - (int)strlen(s) * 6 * scale + scale) / 2, y, s, scale, c);
+    s = tr(s);
+    glyphs((SCREEN_W - (int)strlen(s) * 6 * scale + scale) / 2, y, s, scale, c);
 }
 static void backdrop(int y0, int y1)
 {
@@ -87,12 +92,12 @@ static void header(const Game *g)
     char s[32];
     int n = g->deaths > 999 ? 999 : g->deaths, c = n ? K_DANGER : K_MUTED;
     backdrop(8, 36);
-    snprintf(s, sizeof s, "SETTORE %02d", (g->progress.sector + 1) % 100);
-    text(32, 12, s, 1, K_MUTED);
+    snprintf(s, sizeof s, "%.20s %02d", tr("SETTORE"), (g->progress.sector + 1) % 100);
+    glyphs(32, 12, s, 1, K_MUTED);
     text(32, 22, levels[g->progress.sector].name, 2, K_WHITE);
     snprintf(s, sizeof s, "%d", n);
     int x = 224 - (int)strlen(s) * 12 + 2;
-    text(x, 18, s, 2, c);
+    glyphs(x, 18, s, 2, c);
     rect(x - 18, 18, 12, 9, c); rect(x - 16, 27, 8, 4, c); // teschio
     rect(x - 16, 21, 3, 3, K_BG); rect(x - 11, 21, 3, 3, K_BG); rect(x - 13, 28, 1, 3, K_BG); rect(x - 11, 28, 1, 3, K_BG);
 }
@@ -223,9 +228,9 @@ static void map_list(const App *a, const Game *g)
         int y = 28 + (i - first) * 16;
         if (i == a->selected) rect(26, y - 4, 204, 15, K_FRAME);
         snprintf(s, sizeof s, "%02d", (i + 1) % 100);
-        text(32, y, s, 1, K_MUTED);
+        glyphs(32, y, s, 1, K_MUTED);
         text(56, y, levels[i].name, 1, K_WHITE);
-        if (a->best.ram >> i & 1) text(200, y, "+16", 1, K_GOAL);
+        if (a->best.ram >> i & 1) glyphs(200, y, "+16", 1, K_GOAL);
         if (a->started && i == g->progress.sector) rect(182, y + 1, 5, 5, K_GREEN);
     }
     bool found = a->best.ram >> a->selected & 1;
@@ -253,7 +258,7 @@ static void lines(int y, const char *const *t, int n)
 void hud_screen(const App *a, const Game *g)
 {
     static int last_key, tick, last_shift;
-    int key = a->state * 64 + a->selected;
+    int key = (language * 16 + a->state) * 64 + a->selected;
     bool fresh = !menu_shown || key != last_key;
     int t = tick++ % 150, shift = t < 4 ? 6 : t < 7 ? -4 : 0;
     if (a->state <= APP_MENU && (fresh || shift != last_shift)) { if (fresh) backdrop(0, SCREEN_H); big_title(shift, a->finished); }
@@ -275,11 +280,11 @@ void hud_screen(const App *a, const Game *g)
     }
     case APP_MAP: backdrop(0, SCREEN_H); map_list(a, g); return;
     case APP_CARD: {
-        char s[16];
+        char s[32];
         int l = layer_of(a->next.sector);
         backdrop(0, SCREEN_H);
-        snprintf(s, sizeof s, "STRATO %d", (l + 1) % 10);
-        text_center(36, s, 1, K_MUTED);
+        snprintf(s, sizeof s, "%.20s %d", tr("STRATO"), (l + 1) % 10);
+        glyphs((SCREEN_W - (int)strlen(s) * 6 + 1) / 2, 36, s, 1, K_MUTED);
         text_center(48, layers[l].name, 2, K_RUBBER);
         lines(88, layers[l].text, 4);
         return;

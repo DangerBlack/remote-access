@@ -1,5 +1,6 @@
 #include "app.h"
 #include "hud.h"
+#include "lang.h"
 #include "save.h"
 #include "scene.h"
 #include <gl2d.h>
@@ -89,6 +90,8 @@ int main(void)
 
     app_init(&app);
 #ifndef REPLAY
+    swiWaitForVBlank();
+    language = PersonalData->language == 4 ? LANG_IT : LANG_EN; // 4: DS in italiano. Poi vale la scelta salvata
     scanKeys();
     app.no_card = !save_open(&app);
     if ((keysHeld() & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) app_unlock_all(&app); // per le prove: L+R all'accensione
