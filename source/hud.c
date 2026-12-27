@@ -7,7 +7,7 @@ enum { K_BG, K_GRID, K_PANEL, K_SOLID, K_EDGE, K_RUBBER, K_RUBBER_DIM, K_WHITE, 
 const uint16_t hud_palette[HUD_COLORS] = {
     C15(1, 1, 3), C15(2, 3, 6), C15(2, 2, 5), C15(7, 10, 15), C15(14, 22, 27), C15(31, 12, 22), C15(9, 4, 8), C15(29, 31, 31),
     C15(13, 16, 20), C15(31, 6, 5), C15(9, 5, 14), C15(8, 30, 14), C15(5, 12, 8), C15(31, 31, 16), C15(27, 17, 4), C15(6, 9, 14),
-    C15(31, 12, 22), C15(12, 20, 31), C15(20, 21, 23), C15(16, 30, 31), C15(24, 18, 31), C15(10, 2, 3)
+    C15(31, 12, 22), C15(12, 20, 31), C15(20, 21, 23), C15(16, 30, 31), C15(24, 18, 31), C15(20, 4, 6)
 };
 _Alignas(32) uint8_t hud_pixels[SCREEN_H][SCREEN_W];
 
@@ -122,7 +122,7 @@ static void cache_map(const Game *g, int from, int to)
             int t = g->map[y][x], c = t >= T_DOOR ? (g->group_on[t - T_DOOR] ? K_PANEL : K_DOOR) : colors[t];
             if (t == T_EMPTY && game_jammed(g, FX(x * TILE + 4), g->material)) c = K_JAMMED;
             if (t == T_CHECKPOINT && g->checkpoint.x >= FX(x * TILE)) c = K_GREEN;
-            for (int end = column_end[x]; px < end; px++) row[px] = c;
+            for (int end = column_end[x]; px < end; px++) row[px] = c != K_JAMMED || (y % 2 == 0 && (px + y) % 4 == 0) ? c : K_PANEL; // puntini
         }
     }
 }

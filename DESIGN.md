@@ -60,7 +60,7 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 - **Raggio e ricevitore**: il ghiaccio è trasparente, tutto il resto blocca.
 - **Miccia di ghiaccio** (`HOT_LASER`, settori 7 e 14): il pulsante apre una porta e accende un raggio più avanti; si passa solo quando il ghiaccio si scioglie. Il ghiaccio deve restare **fuori schermo** (almeno 224 px più indietro del bordo della porta, perché col pennino appoggiato la telecamera non segue), altrimenti basta toccarlo. Un secondo peso che deve restare impedisce di usare SELECT.
 - **Membrana**: ferma il personaggio, non gli oggetti né i proiettili.
-- **Zona viola** (sfondo viola pieno): non ci si compila, ma gli oggetti possono entrarci.
+- **Zona viola** (righe viola): non ci si compila, ma gli oggetti possono entrarci.
 - Una porta si apre quando tutti gli attivatori del suo gruppo sono accesi.
 
 ## Comandi
@@ -128,7 +128,7 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - **Pulsante bianco** (`BUTTON`): sente solo il personaggio; può restare acceso per qualche mezzo secondo (barra gialla).
 - **Erogatore** (`DROP_BALL`, `DROP_CRATE`): quando il suo gruppo si accende lancia un oggetto, anche in ritardo. Ne esiste uno solo: ripremere lo richiama, quindi non ci si blocca. Non si cancella e lo scanner non lo tocca.
 - **Aria** (`FAN` in su, `WIND` di lato): muove il personaggio e i materiali leggeri, quasi per niente il metallo.
-- **Materiali disturbati** (`JAM`): sfondo rosso scuro dove il materiale scelto non funziona; l'icona è barrata solo se non si può usare in nessun punto inquadrato.
+- **Materiali disturbati** (`JAM`): puntini rossi, mai dentro il viola, dove il materiale scelto non funziona; l'icona è barrata solo se non si può usare in nessun punto inquadrato.
 - **Stanze viola**: non si disegna. Si usa ciò che c'è, o si disegna da una finestra.
 - **SELECT** cancella le forme e rimette a posto le casse del livello.
 - Prima di fissare una geometria si misura con una simulazione quante soluzioni diverse funzionano: se riesce solo in un punto esatto, la stanza va cambiata.

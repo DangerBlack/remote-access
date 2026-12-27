@@ -8,8 +8,8 @@
 #define C_SOLID  RGB15(4, 6, 10)
 #define C_EDGE   RGB15(14, 22, 27)
 #define C_RUBBER RGB15(31, 12, 22)
-#define C_JAMMED RGB15(11, 1, 3)
-#define C_NODRAW RGB15(7, 2, 14)
+#define C_JAMMED RGB15(24, 5, 7)
+#define C_NODRAW RGB15(13, 7, 20)
 #define C_PLAYER RGB15(29, 31, 31)
 #define C_DANGER RGB15(31, 6, 5)
 #define C_SHOT   RGB15(31, 28, 10)
@@ -90,22 +90,15 @@ static void draw_background(void)
     }
 }
 
-// Dove il materiale scelto non funziona: sfondo rosso scuro, chiuso da un confine netto.
+// Dove il materiale scelto non funziona: puntini rossi. Nel viola no: lì non si disegna comunque.
 static void draw_jams(const Game *g)
 {
-    for (int i = 0; i < MAX_JAMS; i++) {
-        const Jam *j = &g->jams[i];
-        if (!(j->mask >> g->material & 1)) continue;
-        int x0 = j->x0 - cam, x1 = j->x1 - cam;
-        if (x0 >= SCREEN_W || x1 <= 0) continue;
-        if (x0 > 0) box(x0, TOOLBAR_H, 1, SCREEN_H - TOOLBAR_H, RGB15(16, 3, 4));
-        if (x1 < SCREEN_W) box(x1 - 1, TOOLBAR_H, 1, SCREEN_H - TOOLBAR_H, RGB15(16, 3, 4));
-        if (x0 < 0) x0 = 0;
-        if (x1 > SCREEN_W) x1 = SCREEN_W;
-        alpha(24, 54); box(x0, TOOLBAR_H, x1 - x0, SCREEN_H - TOOLBAR_H, C_JAMMED); alpha(31, 1);
-    }
+    for (int ty = TOOLBAR_H / TILE + 1; ty < MAP_H; ty++)
+        for (int tx = (cam / TILE & ~1) + (ty & 1); tx * TILE < cam + SCREEN_W; tx += 2) {
+            if (tx < 0 || tx >= g->map_w || g->map[ty][tx] != T_EMPTY) continue;
+            if (game_jammed(g, FX(tx * TILE + 4), g->material)) box(tx * TILE + 4 - cam, ty * TILE + 4, 1, 1, C_JAMMED);
+        }
 }
-
 static void draw_map(const Game *g)
 {
     static const u16 door_colors[MAX_GROUPS] = { RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10), RGB15(20, 10, 26), RGB15(24, 24, 24), RGB15(27, 17, 4), RGB15(8, 20, 28), RGB15(26, 8, 8), RGB15(10, 24, 10) };
@@ -121,7 +114,7 @@ static void draw_map(const Game *g)
             switch (t) {
             case T_SOLID: box(sx, sy, w, 8, C_SOLID); break;
             case T_EMPTY: break;
-            case T_READONLY: box(sx, sy, w, 8, C_NODRAW); break; // sfondo viola: non si disegna
+            case T_READONLY: if ((y * TILE + tick / 4) % 16 < 8) box(sx, sy, w, 1, C_NODRAW); break; // righe viola: non si disegna
             case T_FIELD: box(sx + ((y + tick / 8) & 3) * 2, sy, 1, 8, RGB15(20, 24, 31)); box(sx + w - 1 - ((y + tick / 8) & 3) * 2, sy, 1, 8, RGB15(10, 14, 24)); break;
             case T_GRATE: for (int i = 0; i < w; i += 4) box(sx + i, sy, 1, 8, RGB15(12, 15, 18)); box(sx, sy + 3, w, 1, RGB15(12, 15, 18)); break;
             case T_SCAN: box(sx + w / 2 - 1, sy, 2, 8, (y + tick / 3) % 6 < 2 ? RGB15(31, 20, 8) : RGB15(17, 7, 2)); break;
