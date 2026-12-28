@@ -4,11 +4,11 @@ cd "$(dirname "$0")/../.." || exit 1
 d=build/save; rm -rf build/save; mkdir -p $d/src/build
 cp -r source arm7 Makefile $d/src/ && cp -p build/arm7.elf $d/src/build/ && touch $d/src/build/arm7.elf
 make -C $d/src rom DEFINES="-DSAVE_TEST" > $d/log 2>&1 || { tail $d/log; exit 1; }
-docker run --rm -v "$PWD/$d/src":/w skylyrac/blocksds:slim-latest /opt/wonderful/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-nm /w/build/prototipo.elf > $d/sym
+docker run --rm -v "$PWD/$d/src":/w skylyrac/blocksds:slim-latest /opt/wonderful/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-nm /w/build/remote-access.elf > $d/sym
 head -c 1024 /dev/zero > $d/remote.sav; head -c 9000000 /dev/urandom > $d/gioco.nds; head -c 65536 /dev/urandom > $d/gioco.sav
 one() { # tipo di FAT e caso: vuoto (file già presente), nuovo (lo crea il gioco), corto (file rovinato), senza (nessuna scheda)
   k=$d/$2$1; mkdir -p $k; img=$k/card.img; arg=
-  cp $d/src/prototipo.nds $k/t.nds; cp $d/sym $k/t.nds.sym
+  cp $d/src/remote-access.nds $k/t.nds; cp $d/sym $k/t.nds.sym
   truncate -s 1000M $img; mkfs.vfat -F $1 $img > /dev/null
   mmd -i $img ::/Games; mcopy -i $img $d/gioco.nds $d/gioco.sav ::/Games/
   list() { mdir -/ -b -i $img ::/ | grep -v remote.sav; }

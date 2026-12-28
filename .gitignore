@@ -1,2 +1,5 @@
 build/
 *.nds
+*.sav
+.env
+.claude/

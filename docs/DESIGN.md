@@ -1,4 +1,6 @@
-# Design (titolo da definire)
+# Remote Access: design
+
+> **Attenzione: contiene tutta la storia, finale compreso.**
 
 Gioco di esplorazione ed enigmi fisici per Nintendo DS (homebrew, flashcard R4).
 
@@ -26,7 +28,7 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 | Sblocchi | nuovi materiali | librerie rubate |
 
 - Il tratto diventa una forma pulita. Non si compila sopra il personaggio.
-- Mondo unico a zone collegate (per ora: settori in sequenza, con mappa).
+- Trenta settori in sequenza, rigiocabili dall'elenco.
 
 ## Forme
 
@@ -73,7 +75,7 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 | Perno | croce giù, oppure tocco |
 | Compilare | tratto aperto: barra; tratto chiuso: cubo o cerchio |
 | Cancellare | tocco su una forma; SELECT o X rossa: tutte |
-| Mappa dei settori | START |
+| Pausa | START |
 
 La barra di gomma resta dove la tracci; le altre cadono, a meno che non abbiano il perno.
 
@@ -92,17 +94,15 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 
 ## Prossime tappe
 
-1. Prova sulla console: fluidità con molti oggetti, precisione del disegno, difficoltà.
-2. Salvataggio su SD (richiede DLDI: da provare con cautela). Fino ad allora il menu apre tutto.
-3. Altri settori: per qualche ora di gioco ne servono indicativamente 30-40.
-4. Mondo collegato al posto della sequenza, musica, trama, scanner mobili, piattaforme.
+1. Prova sulla console della versione con musica e inglese.
+2. Dare regole diverse alle stanze ancora simili (vedi «Settori misti»).
+3. Eventuale cooperativa locale: `NOTE-COOP.md`.
 
 ## Vincoli tecnici
 
 - 4 MB di RAM, ARM9 a 67 MHz senza FPU: matematica in virgola fissa.
 - `source/game.c`, `physics.c`, `levels.c` e `hud.c` non dipendono dal DS e si provano sul PC.
 - Il formato della ROM (vedi `Makefile`) è quello che parte sulla R4: non cambiarlo senza prova.
-- Nessun accesso alla SD finché non ci sono i salvataggi.
 
 ## Regole nate dalle review avversarie
 - **Materiali disturbati** (`JAM`): in alcune stanze certi materiali non si compilano; l'icona è barrata. Serve a impedire che la gomma risolva tutto.
@@ -119,7 +119,7 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
 Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.
 
-## Forme fedeli al tratto (prova, ramo prova-poligoni)
+## Forme fedeli al tratto
 - Un tratto chiuso diventa: cerchio se è abbastanza tondo, rettangolo se ha quattro lati quasi dritti, altrimenti un poligono convesso da 3 a 6 lati che segue il disegno.
 - Le rientranze vengono riempite: una stella diventa un pentagono, una L perde l'incavo. Le forme troppo sottili sono rifiutate.
 - Il costo in memoria segue il perimetro, il peso segue l'area. Nessun poligono supera i 40 px dei blocchi.

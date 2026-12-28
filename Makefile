@@ -2,7 +2,7 @@
 IMAGE := skylyrac/blocksds:slim-latest
 CORE  := /opt/wonderful/thirdparty/blocksds/core
 RUN   := docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/work -w /work $(IMAGE)
-NAME  := prototipo
+NAME  := remote-access
 DEFINES :=
 HEADER := -h 0x200 -uc 0 -pass
 
