@@ -323,7 +323,9 @@ static const LevelItem s25[] = {
     FAN(14, 8, 17, 20, 5), FILL(19, 10, 28, 11, T_SOLID), CHECK(23, 9),
     FILL(44, 10, 54, 11, T_SOLID), CHECK(48, 9),
     WIND(55, 3, 70, 13, 5, 1), FILL(69, 16, 87, 17, T_SOLID), JAM(55, 72, 31), CHECK(76, 15),
-    JAM(73, 96, 1 << M_RUBBER), FILL(74, 2, 87, 12, T_READONLY), FILL(88, 6, 94, 23, T_SOLID), CHECK(91, 5),
+    JAM(73, 96, 1 << M_RUBBER), FILL(74, 2, 87, 9, T_READONLY), FILL(88, 6, 94, 23, T_SOLID), CHECK(88, 5),
+    // Montacarichi: in cima serve un peso, ma lassù non si disegna. Sale con te.
+    FILL(89, 2, 93, 5, T_READONLY), PLATE(90, 6, 3, 12, 1), DOOR(94, 2, 94, 5, 1),
     FLOOR(95, 122), TURRET(112, 11, 0), DOOR(114, 2, 115, 20, 0), GOAL(118, 20),
     RAM(36, 5), END
 };
@@ -367,9 +369,10 @@ static const LevelItem s29[] = {
     JAM(0, 37, ALL_BUT(M_ICE)), FILL(14, 18, 15, 20, T_SOLID), LASER(15, 19, RIGHT, 5), PLATE(19, 21, 3, 1, 0), FILL(29, 18, 30, 20, T_SOLID), RECEIVER(29, 19, 0), DOOR(38, 2, 39, 20, 0), CHECK(42, 20),
     // Solo polimero: gradino, peso e scudo.
     JAM(40, 72, ALL_BUT(M_POLYMER)), FILL(50, 15, 55, 20, T_SOLID), FILL(46, 2, 55, 14, T_READONLY), CHECK(53, 14), PLATE(60, 21, 3, 1, 1), PLATE(68, 21, 3, 1, 1), DOOR(74, 2, 75, 20, 1), CHECK(77, 20),
-    // Solo aerogel: ascensore, poi coperture.
-    JAM(76, 115, ALL_BUT(M_AEROGEL)), FILL(78, 2, 91, 16, T_READONLY), FILL(86, 6, 91, 20, T_SOLID), CHECK(89, 5), LASER(99, 1, DOWN, 5), LASER(104, 1, DOWN, 5), GOAL(110, 20),
-    RAM(88, 3), END
+    // Solo aerogel: una lastra troppo pesante per un blocco solo, poi coperture.
+    JAM(76, 115, ALL_BUT(M_AEROGEL)), FILL(79, 18, 81, 20, T_SOLID), FILL(92, 18, 94, 20, T_SOLID), FILL(79, 7, 94, 8, T_SOLID), FILL(79, 9, 94, 16, T_READONLY),
+    CRATE(81, 16, 96, 8, M_METAL), TERMINALS(81, 9, 92, 9, 2), DOOR(96, 2, 97, 20, 2), CHECK(99, 20), LASER(103, 1, DOWN, 5), LASER(108, 1, DOWN, 5), GOAL(112, 20),
+    RAM(101, 7), END
 };
 
 static const LevelItem s30[] = {

@@ -338,7 +338,8 @@ static void lift_loads(Game *g)
             stuck |= !b->inv_m;
             if (b->material == M_AEROGEL) power += b->mass * LIFT_RATIO; else load += b->mass;
         }
-        for (int k = 0; k < MAX_BODIES; k++) if (group >> k & 1) w->body[k].lift = !load || stuck || load > power ? 0 : 5;
+        if (!load || stuck || load > power) continue; // niente azzeramento: con due blocchi, uno può staccarsi per un istante
+        for (int k = 0; k < MAX_BODIES; k++) if (group >> k & 1) w->body[k].lift = 8;
     }
     for (int k = 0; k < MAX_BODIES; k++) {
         Body *b = &w->body[k];

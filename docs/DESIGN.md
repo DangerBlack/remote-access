@@ -60,7 +60,7 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 - **Terminali**: corpi di metallo a contatto chiudono il circuito, anche in catena.
 - **Raggio e ricevitore**: il ghiaccio è trasparente, tutto il resto blocca.
 - **Miccia di ghiaccio** (`HOT_LASER`, settori 7 e 14): il pulsante apre una porta e accende un raggio più avanti; si passa solo quando il ghiaccio si scioglie. Il ghiaccio deve restare **fuori schermo** (almeno 224 px più indietro del bordo della porta, perché col pennino appoggiato la telecamera non segue), altrimenti basta toccarlo. Un secondo peso che deve restare impedisce di usare SELECT.
-- **Sollevamento** (`lift_loads`, settore 6): l'aerogel porta fino a 20 volte il proprio peso, e più blocchi sommano la portata. Una barra di metallo da 56 px chiede circa 28x16. La stanza: barra appoggiata sulla fossa, aerogel sotto, contatti in alto nel viola. Così non c'è fretta: prima si posa il carico, poi si disegna chi lo alza.
+- **Sollevamento** (`lift_loads`, settore 6): l'aerogel porta fino a 20 volte il proprio peso, e più blocchi sommano la portata. Una barra di metallo da 56 px chiede circa 28x16. La stanza: barra appoggiata sulla fossa, aerogel sotto, contatti in alto nel viola. Così non c'è fretta: prima si posa il carico, poi si disegna chi lo alza. Varianti: due blocchi insieme per una lastra troppo pesante (29) e montacarichi, dove si sale col peso e lo si spinge su un pulsante in cima, nel viola (25). Il soffitto deve essere più largo del carico, altrimenti gli spigoli ci entrano.
 - **Membrana**: ferma il personaggio, non gli oggetti né i proiettili.
 - **Zona viola** (righe viola): non ci si compila, ma gli oggetti possono entrarci.
 - Una porta si apre quando tutti gli attivatori del suo gruppo sono accesi.
@@ -116,7 +116,7 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 - Lo specchio non deve essere il finale di ogni settore. Una torretta non deve vedere il giocatore dove lui non può difendersi.
 
 ## Settori misti
-- Non ripetere una stanza senza cambiarne la regola: tolti i doppioni da 7 (tunnel), 8 (seconda leva da costruire; ora è montata, con un muro più alto che chiede un peso grande), 13 (seconda sponda), 14 (raggio col ghiaccio e catapulta). Restano simili: catapulte in 8 e 27 (nel 30 e nella seconda stanza del 27 ora c'è una colonna da costruire); raggio col ghiaccio in 5, 12 e 29; ascensori di aerogel in 6, 25 e 29; sponde in 13, 20 e 21.
+- Non ripetere una stanza senza cambiarne la regola: tolti i doppioni da 7 (tunnel), 8 (seconda leva da costruire; ora è montata, con un muro più alto che chiede un peso grande), 13 (seconda sponda), 14 (raggio col ghiaccio e catapulta). Restano simili: catapulte in 8 e 27 (nel 30 e nella seconda stanza del 27 ora c'è una colonna da costruire); raggio col ghiaccio in 5, 12 e 29; ascensori di aerogel in 6 (prima e ultima stanza); sponde in 13, 20 e 21.
 11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
 Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.
 

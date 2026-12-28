@@ -303,7 +303,8 @@ static void s24(void)
 static void s25(void)
 {
     walk(90); ride(126, 66, 200); land(170); walk(215); pick(M_RUBBER); bar(262, 110, 318, 110, 215); hold(215, 10); leap(222, 200); clear(); leap(428, 552); need(Y < 125, "piattaforma"); walk(630); hold(630, 20);
-    pick(M_AEROGEL); box(684, 120, 34, 12, 645); hop(682); ride(690, 42, 300); jump_to(728); clear(); hold(790, 60); walk(800); mirror(2, 810); finish();
+    pick(M_AEROGEL); box(682, 118, 38, 18, 645); pick(M_METAL); box(694, 97, 17, 17, 645); hop(672);
+    { int t = n + 500; while (!g.group_on[1]) { if (n > t) fail("montacarichi"); step((Input){ .right = Y < 60 || X < 670 }); } } jump_to(735); { int t = n + 200; while (X < 765) { if (n > t) fail("in cima"); Input in = { .right = true, .jump_held = (n / 20) & 1 }; step(in); } } clear(); land(780); mirror(3, 790); finish();
 }
 static void s26(void)
 {
@@ -339,7 +340,8 @@ static void s29(void)
 {
     jump_to(120); land(120); pick(M_ICE); box(160, 140, 26, 26, 120); box(204, 140, 26, 26, 120); hold(120, 40); need(g.group_on[0], "ghiaccio"); hop(160); land(160); hop(204); land(204); hop(238); land(240); rush(330, 200, "porta"); hold(345, 20); clear();
     pick(M_POLYMER); box(382, 152, 32, 28, 345); hold(345, 30); jump_to(378); jump_to(415); need(Y < 115, "gradino"); clear(); walk(465); hold(465, 20); box(490, 140, 18, 18, 465); box(556, 140, 18, 18, 465); hold(465, 50); need(g.group_on[1], "pesi"); leap(466, 500); leap(532, 560); rush(612, 100, "porta 2"); clear();
-    pick(M_AEROGEL); walk(638); hold(638, 30); box(664, 158, 36, 12, 638); hop(662); ride(670, 42, 300); jump_to(710); clear(); walk(740); hold(748, 60); box(796, 100, 20, 14, 755); box(836, 100, 20, 14, 755); hold(755, 90); finish();
+    pick(M_AEROGEL); walk(620); hold(620, 30); box(676, 156, 32, 20, 620); box(716, 156, 32, 20, 620); until(&g.group_on[2], true, 620, 500, "la lastra non sale"); hold(620, 20);
+    rush(790, 500, "porta 3"); hold(795, 40); clear(); box(828, 100, 20, 14, 795); box(868, 100, 20, 14, 795); hold(795, 90); finish();
 }
 static void s30(void)
 {
