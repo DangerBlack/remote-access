@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "lang.h"
 #include "hud.h"
+#include "voices.h"
 #include <string.h>
 #include <gl2d.h>
 #include <nds.h>
@@ -253,6 +254,33 @@ static void draw_turret(const Game *g, const Entity *e)
     }
 }
 
+static void draw_voice(const Game *g) // la frase compare lettera per lettera, sopra la torretta o sotto se non c'è posto
+{
+    int entity, age;
+    const char *s = voice_line(&entity, &age);
+    if (!s) return;
+    s = tr(s);
+    const Entity *e = &g->ent[entity];
+    int n = strlen(s), w = n * 6 - 1, x = FX_INT(e->pos.x) - cam, y = FX_INT(e->pos.y) - 28;
+    if (x < -8 || x > SCREEN_W + 8) return;
+    if (y < 20) y += 42;
+    x -= w / 2;
+    if (x > SCREEN_W - w - 4) x = SCREEN_W - w - 4;
+    if (x < 4) x = 4;
+    int shown = age / 2 < n ? age / 2 : n;
+    alpha(20, 52); box(x - 3, y - 3, w + 6, 13, RGB15(2, 2, 4));
+    alpha(31, 2);
+    for (int i = 0; i < shown; i++) for (int col = 0; col < 5; col++) {
+        int bits = hud_glyph(s[i], col);
+        for (int row = 0; row < 7; row++) {
+            if (!(bits >> row & 1)) continue;
+            int h = 1; while (row + h < 7 && bits >> (row + h) & 1) h++;
+            box(x + i * 6 + col, y + row, 1, h, RGB15(31, 22, 20));
+            row += h;
+        }
+    }
+}
+
 static void draw_entities(const Game *g)
 {
     alpha(31, 2);
@@ -392,6 +420,7 @@ void scene_draw(const Game *g)
         int x = FX_INT(p->pos.x) - cam, y = FX_INT(p->pos.y);
         if (p->life && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) box(x, y, p->life > 10 ? 2 : 1, p->life > 10 ? 2 : 1, p->color);
     }
+    draw_voice(g);
     draw_toolbar(g);
     glEnd2D();
 }

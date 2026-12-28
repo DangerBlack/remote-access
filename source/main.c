@@ -1,6 +1,7 @@
 #include "app.h"
 #include "hud.h"
 #include "lang.h"
+#include "voices.h"
 #include "music.h"
 #include "save.h"
 #include "scene.h"
@@ -122,7 +123,7 @@ int main(void)
 #endif
 #ifdef REPLAY
     game_init(&g, replay_progress);
-    hud_init();
+    hud_init(); voice_reset();
     app.state = APP_PLAY;
 #else
     bool pen_lock = false, pen_was = false; // il tocco che preme un pulsante non deve anche disegnare
@@ -136,6 +137,7 @@ int main(void)
         if (next_input(&in)) {
             game_update(&g, &in);
             scene_update(&g);
+            voice_update(&g);
             replay_won = g.won; replay_deaths = g.deaths;
         }
         events = g.events;
@@ -151,13 +153,14 @@ int main(void)
 #ifdef SAVE_TEST
         if (force_win) { force_win = 0; g.won = true; }
 #endif
-        if (app.new_sector) hud_init();
+        if (app.new_sector) { hud_init(); voice_reset(); }
         if (app.state != before) pen_lock = true;
         else if (app.state == APP_PLAY) {
             if (!in.touch) pen_lock = false;
             if (pen_lock) in.touch = false;
             game_update(&g, &in);
             scene_update(&g);
+            voice_update(&g);
             events = g.events;
         }
         if (app.state != before || focus != app.focus || selected != app.selected) events = EV_SELECT;

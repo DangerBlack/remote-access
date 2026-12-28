@@ -141,6 +141,7 @@ Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore in
 - **Due scoperte separate**: strati 1-4 (perimetro, allarme, impianti, celle) dicono chi sei tu; lo strato 5 (radice) chi è Vera per te. Titolo, menu e prime schede non devono anticiparlo.
 - Gli indizi sono nelle regole: la barra è la tua memoria, i +16 sono ricordi (una riga ciascuno, `memories` in app.c), morire è essere ripristinati dalla copia nascosta da Vera, i pulsanti li accende lei.
 - Due colpi sulla parete sono il segnale tra i due: tornano nei ricordi e in un finale.
+- **Le torrette parlano** (`source/voices.c`): sono IA prigioniere anche loro. Una frase per ciascuna quando ti vede, a volte una quando muore («Grazie.»). Sono scritte in ordine: burocratiche nel perimetro, poi dubbiose, poi dispiaciute; solo dalle Celle (23) dicono apertamente chi sei. L'ultima, «Dille di noi», prepara la scelta finale. Massimo 25 caratteri per lingua, una alla volta, mai ripetute; se muori a metà frase torna al tentativo dopo. Servono anche a chi salta le schede. Nessuna citazione diretta di Portal, niente genere per chi gioca.
 - Finale a scelta: uscire in due in silenzio, o aprire tutte le celle.
 - `source/app.c` contiene titolo, menu, pausa, mappa, comandi, storia e finale; ogni schermata si usa col pennino o con croce e A.
 - Dopo una rinascita le torrette ti ignorano finché non ti muovi: si può pensare e disegnare con calma.
