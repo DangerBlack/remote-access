@@ -11,7 +11,8 @@ void save_encode(uint8_t s[SAVE_SLOT], const Progress *p, bool finished, uint32_
     memset(s, 0, SAVE_SLOT);
     memcpy(s, "RAC1", 4);
     put32(s + 4, seq);
-    s[8] = p->unlocked; s[9] = p->materials; s[10] = p->pin; s[11] = finished;
+    // s[10] era il perno, tolto dalla 0.10: resta a zero.
+    s[8] = p->unlocked; s[9] = p->materials; s[11] = finished;
     put32(s + 12, p->ram);
     s[16] = language + 1; s[17] = !music_on;
     put32(s + 20, checksum(s));
@@ -19,7 +20,7 @@ void save_encode(uint8_t s[SAVE_SLOT], const Progress *p, bool finished, uint32_
 bool save_decode(const uint8_t s[SAVE_SLOT], Progress *p, bool *finished, uint32_t *seq)
 {
     if (memcmp(s, "RAC1", 4) || get32(s + 20) != checksum(s) || s[8] >= level_count) return false;
-    *p = (Progress){ .unlocked = s[8], .materials = s[9] & 31, .pin = s[10], .ram = get32(s + 12) & ((1u << level_count) - 1) };
+    *p = (Progress){ .unlocked = s[8], .materials = s[9] & 31, .ram = get32(s + 12) & ((1u << level_count) - 1) };
     *finished = s[11]; *seq = get32(s + 4);
     return true;
 }

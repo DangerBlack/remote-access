@@ -97,7 +97,6 @@ void game_init(Game *g, Progress progress)
     memset(g, 0, sizeof *g);
     const Level *lv = &levels[progress.sector];
     progress.materials |= lv->materials;
-    progress.pin |= lv->pin;
     g->progress = progress;
     g->map_w = lv->width;
     g->memory = g->memory_max = MEMORY_BASE + 16 * __builtin_popcount(progress.ram);
@@ -119,7 +118,6 @@ void game_init(Game *g, Progress progress)
             if (e->type == E_BUTTON) e->need = V16(0.25);
             if (e->type == E_DISPENSER) { e->dir = i->arg & 7; e->state = i->arg >> 3; e->delay = i->y2 * 6; }
             if (e->type == E_LIBRARY) e->on = progress.materials >> i->arg & 1;
-            if (e->type == E_PIN) e->on = progress.pin;
             if (e->type == E_RAM) e->on = progress.ram >> progress.sector & 1;
             break;
         }
@@ -536,14 +534,13 @@ static void update_entities(Game *g)
         case E_FAN: update_fan(g, e); break;
         case E_TERMINALS: e->on = circuit_closed(g, e); break;
         case E_RECEIVER: e->on = e->timer > 0; if (e->timer) e->timer--; break;
-        case E_LIBRARY: case E_RAM: case E_PIN:
-            // Librerie e perno si prendono a qualunque altezza: saltarli può lasciare senza soluzioni.
+        case E_LIBRARY: case E_RAM:
+            // Le librerie si prendono a qualunque altezza: saltarle può lasciare senza soluzioni.
             if (e->on || absx(g->pos.x - e->pos.x) > FX(11) || (e->type == E_RAM && absx(g->pos.y - e->pos.y) > FX(14))) break;
             e->on = true;
             g->pickup = e->type; g->pickup_arg = e->dir; g->pickup_timer = 240;
             g->events |= EV_PICKUP;
-            if (e->type == E_LIBRARY) { g->progress.materials |= 1 << e->dir; g->material = e->dir; g->pin_tool = false; }
-            else if (e->type == E_PIN) { g->progress.pin = g->pin_tool = true; if (g->material == M_RUBBER) g->material = M_POLYMER; }
+            if (e->type == E_LIBRARY) { g->progress.materials |= 1 << e->dir; g->material = e->dir; }
             else { g->progress.ram |= 1 << g->progress.sector; g->memory += 16; g->memory_max += 16; }
             break;
         }
@@ -721,7 +718,7 @@ BuildError game_plan(const Game *g, Body *out)
     int32_t chord = vlen(sub(b, a));
     int cost;
     BuildError err = ERR_NONE;
-    if (path > FX(32) && chord < path * 3 / 10 && !g->pin_tool) {
+    if (path > FX(32) && chord < path * 3 / 10) {
         int32_t w = x1 - x0, h = y1 - y0;
         if (w < FX(SHAPE_MIN)) w = FX(SHAPE_MIN);
         if (h < FX(SHAPE_MIN)) h = FX(SHAPE_MIN);
@@ -752,7 +749,6 @@ BuildError game_plan(const Game *g, Body *out)
         if (len > BAR_MAX) len = BAR_MAX;
         int room = (int)((int64_t)FX(g->memory) / m->cost);
         if (len > room) len = room;
-        if (path > FX(32) && chord < path * 3 / 10) return ERR_PIN_BAR;
         if (FX_INT(chord) < BAR_MIN) return ERR_SHORT;
         if (len < BAR_MIN) return ERR_MEMORY;
         // Il tratto viene ritagliato: salta l'inizio dentro un muro o una zona vietata, si ferma alla successiva.
@@ -770,12 +766,11 @@ BuildError game_plan(const Game *g, Body *out)
         len = end - start;
         cost = fxmul(FX(len), m->cost) >> FX_SHIFT;
         Vec mid = { a.x + dir.x * start + dir.x * len / 2, a.y + dir.y * start + dir.y * len / 2 };
-        bool anchored = g->material == M_RUBBER && !g->pin_tool;
+        bool anchored = g->material == M_RUBBER;
         body_init(out, false, FX(len) / 2, anchored ? FX(2) : FX(3), mid, m->density);
         out->active = false;
         body_rotate_to(out, dir);
         if (anchored) out->inv_m = out->inv_i = 0; // membrana tesa: resta dove la tracci
-        if (g->pin_tool) { out->inv_m = 0; out->pinned = true; }
     }
     set_material(out, g->material);
     out->cost = cost;
@@ -809,7 +804,6 @@ static void toolbar(Game *g, int x)
     int slot = x / 28;
     g->events |= EV_SELECT;
     if (slot < M_COUNT && g->progress.materials >> slot & 1) g->material = slot;
-    else if (slot == 5 && g->progress.pin) g->pin_tool = !g->pin_tool;
     else if (x >= 224) for (int i = 0; i < MAX_BODIES; i++) { // cancella le forme e rimette a posto le casse
         if (g->world.body[i].active && g->world.body[i].owned) remove_body(g, &g->world.body[i]);
         else if (game_loose_body(g, i)) send_home(&g->world.body[i]);
@@ -869,7 +863,6 @@ void game_update(Game *g, const Input *in)
     g->events = 0;
     if (in->left || in->right || in->jump_pressed) g->unseen = false;
     if (in->clear) toolbar(g, 240);
-    if (in->pin) toolbar(g, 5 * 28);
     if (in->cycle) {
         int m = g->material;
         do m = (m + M_COUNT + in->cycle) % M_COUNT; while (!(g->progress.materials >> m & 1) && m != (int)g->material);

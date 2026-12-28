@@ -25,7 +25,7 @@ static const Body *draw(const double (*p)[2], int n, double cx, double cy, doubl
     for (int i = 0; i < MAX_BODIES; i++) if (g.world.body[i].active && g.world.body[i].owned) return &g.world.body[i];
     return NULL;
 }
-static void start(int m) { game_init(&g, (Progress){ .sector = 0, .materials = 31, .pin = true }); g.pos.x = FX(40); idle(20); g.material = m; }
+static void start(int m) { game_init(&g, (Progress){ .sector = 0, .materials = 31 }); g.pos.x = FX(40); idle(20); g.material = m; }
 
 typedef struct { const char *name; int n; double p[16][2]; int sides, circle; } Shape;
 static Shape shapes[] = { // sides 0 = rettangolo o cerchio

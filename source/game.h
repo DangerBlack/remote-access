@@ -10,8 +10,8 @@ enum { MAX_ENTITIES = 24, MAX_BULLETS = 4, MAX_GROUPS = 10, MAX_JAMS = 4, MAX_ST
 typedef enum { T_EMPTY, T_SOLID, T_HAZARD, T_READONLY, T_CHECKPOINT, T_GOAL, T_FIELD, T_GRATE, T_SCAN, T_DOOR } Tile; // T_DOOR + gruppo
 typedef enum { M_RUBBER, M_POLYMER, M_METAL, M_ICE, M_AEROGEL, M_COUNT } Material;
 typedef enum { TURRET_IDLE, TURRET_AIM, TURRET_COOLDOWN, TURRET_DEAD } TurretState;
-typedef enum { ERR_NONE, ERR_LIMIT, ERR_MEMORY, ERR_READONLY, ERR_BLOCKED, ERR_PLAYER, ERR_JAMMED, ERR_SHORT, ERR_PIN_BAR, ERR_THIN } BuildError;
-typedef enum { E_NONE, E_TURRET, E_LASER, E_PLATE, E_TERMINALS, E_RECEIVER, E_LIBRARY, E_RAM, E_PIN, E_BUTTON, E_DISPENSER, E_FAN } EntityType;
+typedef enum { ERR_NONE, ERR_LIMIT, ERR_MEMORY, ERR_READONLY, ERR_BLOCKED, ERR_PLAYER, ERR_JAMMED, ERR_SHORT, ERR_THIN } BuildError;
+typedef enum { E_NONE, E_TURRET, E_LASER, E_PLATE, E_TERMINALS, E_RECEIVER, E_LIBRARY, E_RAM, E_BUTTON, E_DISPENSER, E_FAN } EntityType;
 
 enum { // eventi del frame, per suoni ed effetti
     EV_JUMP = 1, EV_BOUNCE = 2, EV_BUILD = 4, EV_ERASE = 8, EV_ERROR = 16, EV_SHOOT = 32, EV_REFLECT = 64,
@@ -36,12 +36,11 @@ typedef struct { bool active, reflected; Vec pos, vel; int life; } Bullet;
 
 typedef struct { // ciò che resta tra un settore e l'altro
     uint8_t materials, sector, unlocked;
-    bool pin;
     uint32_t ram;            // un bit per settore
 } Progress;
 
 typedef struct {
-    bool left, right, jump_pressed, jump_held, clear, pin;
+    bool left, right, jump_pressed, jump_held, clear;
     int cycle;               // -1 / +1: materiale precedente o successivo
     bool touch;
     int tx, ty;              // coordinate dello schermo inferiore
@@ -59,7 +58,7 @@ typedef struct {
     int32_t carry;           // velocità del corpo su cui si sta
     bool on_ground, jumping, facing_left, on_ice;
     int coyote, jump_buffer, squash;
-    Material material; bool pin_tool;
+    Material material;
     int memory, memory_max, owned;
     bool drawing; Vec stroke[MAX_STROKE]; int strokes;
     Vec checkpoint;
@@ -85,7 +84,7 @@ BuildError game_plan(const Game *g, Body *out);      // forma che nascerebbe dal
 // Settori
 typedef enum { OP_END, OP_FILL, OP_START, OP_ENTITY, OP_CRATE, OP_BALL, OP_SEESAW, OP_JAM } LevelOp;
 typedef struct { uint8_t op, x, y, x2, y2, kind, group, arg; } LevelItem;
-typedef struct { const char *name, *hint, *hint2; int width; const LevelItem *items; uint8_t materials; bool pin; } Level; // materials, pin: dotazione minima all'ingresso
+typedef struct { const char *name, *hint, *hint2; int width; const LevelItem *items; uint8_t materials; } Level; // materials: dotazione minima all'ingresso
 extern const Level levels[];
 extern const int level_count;
 #endif

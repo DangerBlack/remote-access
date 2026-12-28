@@ -37,7 +37,6 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 | Barra | ponte, rampa, (di gomma) tappeto elastico |
 | Cubo | peso, gradino |
 | Cerchio | rotola, trasporta |
-| Perno | fissa una barra e la trasforma in leva |
 
 ## Materiali
 
@@ -72,16 +71,17 @@ materiale scelto. La simulazione è pulita e fredda, e si corrompe man mano che 
 | Muoversi | croce sinistra/destra, oppure Y/A |
 | Saltare | croce su, X o B |
 | Materiale precedente / successivo | L / R, oppure tocco sulla barra in alto |
-| Perno | croce giù, oppure tocco |
 | Compilare | tratto aperto: barra; tratto chiuso: cubo o cerchio |
 | Cancellare | tocco su una forma; SELECT o X rossa: tutte |
 | Pausa | START |
 
-La barra di gomma resta dove la tracci; le altre cadono, a meno che non abbiano il perno.
+La barra di gomma resta dove la tracci e può reggere altre forme; tutto il resto cade.
+
+**Il perno è stato tolto (0.10)**: era una modalità da accendere e spegnere, valeva solo per le barre e faceva da scorciatoia. Le leve esistono solo già montate nei livelli (`SEESAW`).
 
 ## Stato (2026-12-27)
 
-Trenta settori. 1-14: gomma, polimero, metallo, perno, ghiaccio, aerogel, nucleo, catapulta, catena, filtro, economia, staffetta, flipper, kernel. 15-30: erogatore, rampa, stanza bianca, cronometro, corrente, finestre, pallina, galleria, scorta, a catena, torre, biliardo, contrappeso, assedio, blackout, origine.
+Trenta settori. 1-14: gomma, polimero, metallo, mensola, ghiaccio, aerogel, nucleo, catapulta, catena, filtro, economia, staffetta, flipper, kernel. 15-30: erogatore, rampa, stanza bianca, cronometro, corrente, finestre, pallina, galleria, scorta, a catena, torre, biliardo, contrappeso, assedio, blackout, origine.
 Dal secondo in poi ognuno ha un bonus da +16 di memoria. Un bot li completa tutti, anche nella ROM dentro l'emulatore:
 dimostra che sono risolvibili, non che siano divertenti o della difficoltà giusta.
 
@@ -110,12 +110,12 @@ dimostra che sono risolvibili, non che siano divertenti o della difficoltà gius
 - Una barra che tocca il viola, una porta o un muro si accorcia al bordo; è rifiutata solo se non resta spazio.
 - I pulsanti rossi (peso oltre 2) contano solo il metallo. La barretta sotto ogni pulsante mostra il carico; conta anche ciò che è impilato.
 - Le torrette sono corazzate dall'alto, salvo `SOFT_TURRET`, e mirano solo se sono inquadrate.
-- Librerie e perno si raccolgono a qualunque altezza: non si possono saltare.
+- Le librerie si raccolgono a qualunque altezza: non si possono saltare.
 - Rinascendo, le forme sul checkpoint vengono cancellate e il tratto in corso si annulla.
 - Lo specchio non deve essere il finale di ogni settore. Una torretta non deve vedere il giocatore dove lui non può difendersi.
 
 ## Settori misti
-- Non ripetere una stanza senza cambiarne la regola: tolti i doppioni da 7 (tunnel), 8 (seconda leva da costruire), 13 (seconda sponda), 14 (raggio col ghiaccio e catapulta). Restano simili: catapulte in 8, 27 e 30; raggio col ghiaccio in 5, 12 e 29; ascensori di aerogel in 6, 25 e 29; sponde in 13, 20 e 21.
+- Non ripetere una stanza senza cambiarne la regola: tolti i doppioni da 7 (tunnel), 8 (seconda leva da costruire; ora è montata, con un muro più alto che chiede un peso grande), 13 (seconda sponda), 14 (raggio col ghiaccio e catapulta). Restano simili: catapulte in 8 e 27 (nel 30 e nella seconda stanza del 27 ora c'è una colonna da costruire); raggio col ghiaccio in 5, 12 e 29; ascensori di aerogel in 6, 25 e 29; sponde in 13, 20 e 21.
 11 ECONOMIA (memoria), 12 STAFFETTA (ghiaccio a tempo), 13 FLIPPER (palla e sponda), 14 KERNEL (tutto insieme).
 Le scorciatoie dei settori 11-14 non sono ancora state cercate da un revisore indipendente.
 

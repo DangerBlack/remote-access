@@ -72,10 +72,10 @@ int main(void)
             hud_screen(&b, &g); if (tr_missing) { printf("  senza traduzione: %s\n", tr_missing); tr_missing = NULL; untranslated++; }
         }
         for (int s = 0; s < level_count; s++) for (int k = 0; k < 24; k++) { // suggerimenti, errori, raccolte, morte, vittoria
-            game_init(&g, (Progress){ .sector = s, .materials = 31, .pin = true }); hud_init();
-            g.material = k % M_COUNT; g.pin_tool = k & 1;
-            if (k >= 1 && k <= 9) { g.error = k; g.error_timer = 9; } else if (k >= 10 && k < 15) { g.pickup = E_LIBRARY; g.pickup_arg = k - 10; g.pickup_timer = 9; }
-            else if (k == 15) { g.pickup = E_PIN; g.pickup_timer = 9; } else if (k == 16) { g.pickup = E_RAM; g.pickup_timer = 9; } else if (k == 17) g.lost_timer = 9; else if (k == 18) g.won = true;
+            game_init(&g, (Progress){ .sector = s, .materials = 31 }); hud_init();
+            g.material = k % M_COUNT;
+            if (k >= 1 && k <= 8) { g.error = k; g.error_timer = 9; } else if (k >= 9 && k < 14) { g.pickup = E_LIBRARY; g.pickup_arg = k - 9; g.pickup_timer = 9; }
+            else if (k == 16) { g.pickup = E_RAM; g.pickup_timer = 9; } else if (k == 17) g.lost_timer = 9; else if (k == 18) g.won = true;
             hud_draw(&g); hud_draw(&g); if (tr_missing) { printf("  senza traduzione: %s\n", tr_missing); tr_missing = NULL; untranslated++; }
         }
     }

@@ -74,7 +74,7 @@ static bool next_input(Input *in)
     if (replay_frame >= replay_length) return false;
     const int16_t *r = replay[replay_frame++];
     *in = (Input){ .left = r[0] & 1, .right = r[0] & 2, .jump_held = r[0] & 4, .jump_pressed = r[0] & 8, .touch = r[0] & 16,
-                   .pin = r[0] & 32, .clear = r[0] & 64, .cycle = r[1], .tx = r[2], .ty = r[3] };
+                   .clear = r[0] & 64, .cycle = r[1], .tx = r[2], .ty = r[3] };
     return true;
 }
 #else
@@ -84,7 +84,7 @@ static void read_input(Input *in, u32 held, u32 down)
     *in = (Input){
         .left = held & (KEY_LEFT | KEY_Y), .right = held & (KEY_RIGHT | KEY_A),
         .jump_pressed = down & jump, .jump_held = held & jump,
-        .clear = down & KEY_SELECT, .pin = down & KEY_DOWN, .cycle = (down & KEY_R ? 1 : 0) - (down & KEY_L ? 1 : 0),
+        .clear = down & KEY_SELECT, .cycle = (down & KEY_R ? 1 : 0) - (down & KEY_L ? 1 : 0),
     };
     static int last_x, last_y;
     static bool valid;

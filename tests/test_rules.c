@@ -12,7 +12,7 @@ static void square(int cx, int cy, int s)
     for (int k = 0; k < 4; k++) for (int i = 0; i < 4; i++) pen(cx + (p[k][0] * (4 - i) + p[k + 1][0] * i) * s / 8, cy + (p[k][1] * (4 - i) + p[k + 1][1] * i) * s / 8);
     idle(1);
 }
-static void start(int sector) { game_init(&g, (Progress){ .sector = sector, .materials = 31, .pin = true }); idle(20); }
+static void start(int sector) { game_init(&g, (Progress){ .sector = sector, .materials = 31 }); idle(20); }
 static bool hold_pen;
 static void kill(void) { int d = g.deaths; for (int y = 0; y < MAP_H; y++) for (int x = 0; x < g.map_w; x++) if (g.map[y][x] == T_HAZARD) { g.pos = (Vec){ FX(x * 8 + 4), FX(y * 8) }; g.vel.y = FX(2); for (int i = 0; i < 60 && g.deaths == d; i++) { if (hold_pen) pen(g.cam_x + 140, 60); else idle(1); } return; } }
 static int px(void) { return FX_INT(g.pos.x); }
@@ -36,7 +36,6 @@ int main(void)
     check(g.owned == owned, "il tratto non sopravvive alla morte");
 
     start(0); pen(100, 60); pen(110, 60); idle(1); check(g.error == ERR_SHORT, "tratto corto: messaggio giusto");
-    start(0); g.pin_tool = true; square(150, 60, 24); check(g.error == ERR_PIN_BAR, "forma chiusa col perno: messaggio giusto");
 
     start(0); g.hitstop = 5; int m0 = g.material; game_update(&g, &(Input){ .cycle = 1 }); check((int)g.material != m0, "L/R validi durante la pausa del colpo");
 

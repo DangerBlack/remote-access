@@ -317,7 +317,7 @@ static void draw_entities(const Game *g)
         default:
             if (e->on) break;
             y += (tick / 12) & 2;
-            u16 c = e->type == E_LIBRARY ? colors[e->dir] : e->type == E_PIN ? C_PLAYER : RGB15(31, 31, 16);
+            u16 c = e->type == E_LIBRARY ? colors[e->dir] : RGB15(31, 31, 16);
             alpha(10, 52); box(x - 9, y - 9, 18, 18, c); alpha(31, 2);
             box(x - 5, y - 5, 10, 10, c); box(x - 2, y - 2, 4, 4, C_SOLID);
         }
@@ -327,16 +327,14 @@ static void draw_entities(const Game *g)
 static void draw_toolbar(const Game *g)
 {
     alpha(31, 5);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < M_COUNT; i++) {
         int x = i * 28 + 1;
-        bool open = i < M_COUNT ? g->progress.materials >> i & 1 : g->progress.pin;
-        bool on = i < M_COUNT ? (int)g->material == i : g->pin_tool;
+        bool open = g->progress.materials >> i & 1, on = (int)g->material == i;
         if (!open) { box(x + 11, 6, 4, 2, RGB15(8, 11, 16)); continue; }
         if (on) box(x, 0, 26, 15, C_PLAYER);
         box(x + 1, 1, 24, 13, RGB15(3, 4, 7));
-        if (i < M_COUNT) { box(x + 5, 4, 16, 7, colors[i]); box(x + 5, 4, 16, 1, C_PLAYER); }
-        if (i < M_COUNT && !game_usable(g, i)) { box(x + 3, 6, 20, 3, C_DANGER); continue; }
-        if (i == M_COUNT) { box(x + 4, 6, 18, 3, RGB15(20, 21, 23)); box(x + 11, 4, 4, 7, C_PLAYER); }
+        box(x + 5, 4, 16, 7, colors[i]); box(x + 5, 4, 16, 1, C_PLAYER);
+        if (!game_usable(g, i)) box(x + 3, 6, 20, 3, C_DANGER);
     }
     bool loose = false;
     for (int i = 0; i < MAX_BODIES; i++) loose |= game_loose_body(g, i);

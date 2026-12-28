@@ -13,7 +13,6 @@
 #define RECEIVER(x, y, g) { OP_ENTITY, x, y, 0, 0, E_RECEIVER, g, 0 }
 #define LIBRARY(x, y, m) { OP_ENTITY, x, y, 0, 0, E_LIBRARY, 0, m }
 #define RAM(x, y) { OP_ENTITY, x, y, 0, 0, E_RAM, 0, 0 }
-#define PIN(x, y) { OP_ENTITY, x, y, 0, 0, E_PIN, 0, 0 }
 #define CRATE(x, y, w, h, m) { OP_CRATE, x, y, w, h, m, 0, 0 }
 #define BALL(x, y, d, m) { OP_BALL, x, y, d, d, m, 0, 0 }
 #define SEESAW(x, y, w, m) { OP_SEESAW, x, y, w, 6, m, 0, 0 }
@@ -62,14 +61,14 @@ static const LevelItem s03[] = {
 };
 
 static const LevelItem s04[] = {
-    SHELL(128), START(4, 21), FLOOR(1, 126), PIN(12, 18),
-    // Terminali sospesi: solo una barra col perno resta in aria.
+    SHELL(128), START(4, 21), FLOOR(1, 126),
+    // Terminali sospesi: la gomma resta in aria e fa da mensola a una barra di metallo.
     TERMINALS(24, 13, 30, 13, 0), DOOR(38, 2, 39, 20, 0), CHECK(43, 20),
     // La membrana ferma te, non gli oggetti: fai rotolare un peso nel tunnel.
     FILL(56, 12, 72, 16, T_SOLID), FILL(70, 17, 72, 20, T_SOLID), FILL(56, 17, 56, 20, T_FIELD), FILL(57, 17, 69, 20, T_READONLY),
     PLATE(66, 21, 4, 10, 1), DOOR(76, 2, 77, 20, 1), CHECK(81, 20),
-    // Dopo il muro, un circuito verticale: la stessa barra col perno, in piedi.
-    FILL(96, 10, 101, 20, T_SOLID), CHECK(99, 9), TERMINALS(112, 8, 112, 14, 2), DOOR(118, 2, 119, 20, 2), GOAL(123, 20),
+    // Dopo il muro, contatti uno sopra l'altro: sulla mensola va qualcosa di alto, in piedi.
+    FILL(96, 10, 101, 20, T_SOLID), CHECK(99, 9), TERMINALS(112, 9, 112, 13, 2), DOOR(118, 2, 119, 20, 2), GOAL(123, 20),
     RAM(64, 5), END
 };
 
@@ -116,10 +115,10 @@ static const LevelItem s08[] = {
     SHELL(112), START(4, 21), FLOOR(1, 110), JAM(0, 111, 1 << M_RUBBER | 1 << M_AEROGEL),
     // Introduce: leva già pronta, si disegna solo il peso sul lato sinistro.
     SEESAW(20, 19, 68, M_METAL), FILL(25, 2, 33, 18, T_READONLY), FILL(29, 15, 33, 20, T_SOLID), CHECK(32, 14), FILL(34, 15, 36, 20, T_SOLID),
-    // Verifica: la leva la costruisci tu, sotto la zona protetta.
-    FILL(52, 2, 65, 15, T_READONLY), FILL(58, 15, 65, 20, T_SOLID), CHECK(62, 14),
-    // Varia: qui la leva regge un peso, e serve tenerla giù per scoprire il pulsante.
-    PLATE(76, 21, 3, 12, 0), CRATE(80, 18, 24, 24, M_POLYMER), TERMINALS(86, 12, 92, 12, 0),
+    // Verifica: muro più alto, un peso piccolo non basta.
+    SEESAW(49, 19, 68, M_METAL), FILL(54, 2, 65, 15, T_READONLY), FILL(58, 13, 65, 20, T_SOLID), CHECK(62, 12),
+    // Varia: senza gomma non ci sono mensole. La cassa va spinta sotto i contatti e fa da base.
+    PLATE(76, 21, 3, 12, 0), CRATE(80, 18, 24, 24, M_POLYMER), TERMINALS(86, 15, 92, 15, 0),
     DOOR(97, 2, 98, 20, 0), CHECK(101, 20),
     GOAL(106, 20),
     RAM(62, 4), END
@@ -344,8 +343,8 @@ static const LevelItem s27[] = {
     SHELL(108), START(4, 21), FLOOR(1, 106),
     // Premi e corri sulla leva: il peso arriva dopo.
     BUTTON(10, 21, 3, 0, 0), DROP_CRATE(21, 2, 24, 20, M_METAL, 0), SEESAW(20, 19, 68, M_METAL), FILL(8, 2, 33, 20, T_READONLY), FILL(29, 15, 36, 20, T_SOLID), CHECK(33, 14),
-    // Ora la leva è tua, il peso no.
-    JAM(37, 66, 1 << M_RUBBER | 1 << M_AEROGEL), BUTTON(42, 21, 3, 0, 1), DROP_CRATE(49, 2, 24, 20, M_METAL, 1), FILL(37, 2, 57, 17, T_READONLY), FILL(58, 2, 65, 13, T_READONLY), FILL(58, 14, 65, 20, T_SOLID), CHECK(62, 13),
+    // Qui la leva non c'è: la cassa che cade serve da gradino, se sotto trova una base.
+    JAM(37, 66, 1 << M_RUBBER | 1 << M_AEROGEL), BUTTON(42, 21, 3, 0, 1), DROP_CRATE(49, 2, 24, 20, M_METAL, 1), FILL(37, 2, 56, 17, T_READONLY), FILL(57, 2, 65, 13, T_READONLY), FILL(57, 14, 65, 20, T_SOLID), CHECK(62, 13),
     // La cassa tiene il pulsante, l'aria fa il resto... ma il raggio va coperto prima.
     BUTTON(69, 21, 3, 0, 2), DROP_CRATE(76, 2, 24, 0, M_METAL, 2), PLATE(75, 21, 3, 12, 3), FAN(84, 5, 88, 20, 3), LASER(80, 12, RIGHT, 5), FILL(90, 8, 106, 20, T_SOLID), JAM(66, 106, 1 << M_RUBBER | 1 << M_AEROGEL), GOAL(101, 7),
     RAM(62, 4), END
@@ -377,43 +376,43 @@ static const LevelItem s30[] = {
     SHELL(128), START(4, 21), FLOOR(1, 126),
     // Rampa, palla e buca: la luce si spegne da sola.
     BUTTON(8, 21, 3, 0, 0), DROP_BALL(18, 2, 24, 0, M_METAL, 0), FILL(17, 21, 19, 22, T_EMPTY), FILL(26, 2, 38, 20, T_READONLY), FILL(31, 21, 33, 21, T_READONLY), LASER(32, 22, UP, 5), TERMINALS(30, 21, 34, 21, 1), DOOR(39, 2, 40, 20, 1), CHECK(43, 20),
-    // Leva tua, peso dell'impianto, torretta oltre il muro.
-    JAM(41, 60, 1 << M_RUBBER | 1 << M_AEROGEL), BUTTON(45, 21, 3, 0, 2), DROP_CRATE(52, 2, 24, 20, M_METAL, 2), FILL(44, 2, 60, 17, T_READONLY), FILL(61, 14, 67, 20, T_SOLID), CHECK(62, 13), TURRET(82, 4, 3), DOOR(84, 2, 85, 20, 3), CHECK(88, 20),
+    // Colonna tua, cassa dell'impianto, torretta oltre il muro.
+    JAM(41, 60, 1 << M_RUBBER | 1 << M_AEROGEL), BUTTON(45, 21, 3, 0, 2), DROP_CRATE(52, 2, 24, 20, M_METAL, 2), FILL(44, 2, 59, 17, T_READONLY), FILL(60, 14, 67, 20, T_SOLID), CHECK(62, 13), TURRET(82, 4, 3), DOOR(84, 2, 85, 20, 3), CHECK(88, 20),
     // A tempo: l'aria, il raggio, il vento. Poi il nucleo.
     BUTTON(90, 21, 3, 7, 4), FAN(97, 7, 101, 20, 4), LASER(94, 12, RIGHT, 4), WIND(97, 3, 116, 10, 4, 1), FILL(103, 22, 113, 23, T_HAZARD), FILL(103, 21, 113, 21, T_EMPTY), JAM(86, 127, 31), GOAL(121, 20),
     RAM(64, 5), END
 };
 
 const Level levels[] = {
-    { "GOMMA", "TRACCIA UNA BARRA", "E RIMBALZACI SOPRA", 96, s01, 1, 0 },
-    { "POLIMERO", "CHIUDI IL TRATTO", "OGNI FORMA CHIUSA CADE", 128, s02, 1, 0 },
-    { "METALLO", "PESA E CONDUCE", "PULSANTI ROSSI: SERVE MASSA", 128, s03, 3, 0 },
-    { "PERNO", "FISSA E FAI RUOTARE", "LA BARRA RESTA SOSPESA", 128, s04, 7, 0 },
-    { "GHIACCIO", "IL TEMPO SCORRE", "IL GHIACCIO SI SCIOGLIE", 128, s05, 7, 1 },
-    { "AEROGEL", "LEGGERO COME L'ARIA", "ASPETTA UN SECONDO, POI SALE", 128, s06, 15, 1 },
-    { "NUCLEO", "TUTTO INSIEME", "CIO' CHE SI SCIOGLIE LASCIA ANDARE", 128, s07, 31, 1 },
-    { "CATAPULTA", "UN PESO SU UN LATO", "TU SULL'ALTRO", 112, s08, 31, 1 },
-    { "CATENA", "UN PEZZO NON BASTA", "CONTATTO DOPO CONTATTO", 128, s09, 31, 1 },
-    { "FILTRO", "COSA PASSA E COSA NO", "", 128, s10, 31, 1 },
-    { "ECONOMIA", "LA MEMORIA E' POCA", "PICCOLO PUO' BASTARE", 128, s11, 31, 1 },
-    { "STAFFETTA", "PREPARA, POI CORRI", "IL GHIACCIO NON ASPETTA", 128, s12, 31, 1 },
-    { "FLIPPER", "UNA SPONDA DI GOMMA", "MANDA LA PALLA DI LA'", 88, s13, 31, 1 },
-    { "KERNEL", "TUTTO QUELLO CHE SAI", "", 128, s14, 31, 1 },
-    { "EROGATORE", "PREMI IL PULSANTE", "RIPREMI PER RICHIAMARE LA PALLA", 118, s15, 31, 1 },
-    { "RAMPA", "DISEGNA UN TRIANGOLO", "E FALLA ROTOLARE", 116, s16, 31, 1 },
-    { "STANZA BIANCA", "QUI NON SI DISEGNA", "USA QUELLO CHE TROVI", 124, s17, 31, 1 },
-    { "CRONOMETRO", "PRIMA PREPARA", "LA BARRA GIALLA E' IL TEMPO", 124, s18, 31, 1 },
-    { "CORRENTE", "L'ARIA SOLLEVA", "MA NON IL METALLO", 124, s19, 31, 1 },
-    { "FINESTRE", "SI DISEGNA SOLO", "FUORI DAL VIOLA", 118, s20, 31, 1 },
-    { "PALLINA", "METTI LA SPONDA", "POI PREMI", 112, s21, 31, 1 },
-    { "GALLERIA", "IL VENTO TI PORTA", "O TI FERMA", 124, s22, 31, 1 },
-    { "SCORTA", "ACCOMPAGNA LA PALLA", "LO SCANNER NON LA CANCELLA", 118, s23, 31, 1 },
-    { "A CATENA", "NON FERMARTI", "OGNI PULSANTE ACCENDE IL PROSSIMO", 124, s24, 31, 1 },
-    { "TORRE", "NON GUARDARE GIU'", "", 124, s25, 31, 1 },
-    { "BILIARDO", "IN BUCA", "LA PALLA CONDUCE", 112, s26, 31, 1 },
-    { "CONTRAPPESO", "CORRI SULLA LEVA", "IL PESO ARRIVA POCO DOPO", 108, s27, 31, 1 },
-    { "ASSEDIO", "SCEGLI DOVE FERMARTI", "", 116, s28, 31, 1 },
-    { "BLACKOUT", "UN SOLO MATERIALE", "DIVERSO IN OGNI STANZA", 116, s29, 31, 1 },
-    { "ORIGINE", "L'ULTIMO SETTORE", "", 128, s30, 31, 1 },
+    { "GOMMA", "TRACCIA UNA BARRA", "E RIMBALZACI SOPRA", 96, s01, 1 },
+    { "POLIMERO", "CHIUDI IL TRATTO", "OGNI FORMA CHIUSA CADE", 128, s02, 1 },
+    { "METALLO", "PESA E CONDUCE", "PULSANTI ROSSI: SERVE MASSA", 128, s03, 3 },
+    { "MENSOLA", "LA GOMMA STA SOSPESA", "E REGGE CIO' CHE CI APPOGGI", 128, s04, 7 },
+    { "GHIACCIO", "IL TEMPO SCORRE", "IL GHIACCIO SI SCIOGLIE", 128, s05, 7 },
+    { "AEROGEL", "LEGGERO COME L'ARIA", "ASPETTA UN SECONDO, POI SALE", 128, s06, 15 },
+    { "NUCLEO", "TUTTO INSIEME", "CIO' CHE SI SCIOGLIE LASCIA ANDARE", 128, s07, 31 },
+    { "CATAPULTA", "UN PESO SU UN LATO", "TU SULL'ALTRO", 112, s08, 31 },
+    { "CATENA", "UN PEZZO NON BASTA", "CONTATTO DOPO CONTATTO", 128, s09, 31 },
+    { "FILTRO", "COSA PASSA E COSA NO", "", 128, s10, 31 },
+    { "ECONOMIA", "LA MEMORIA E' POCA", "PICCOLO PUO' BASTARE", 128, s11, 31 },
+    { "STAFFETTA", "PREPARA, POI CORRI", "IL GHIACCIO NON ASPETTA", 128, s12, 31 },
+    { "FLIPPER", "UNA SPONDA DI GOMMA", "MANDA LA PALLA DI LA'", 88, s13, 31 },
+    { "KERNEL", "TUTTO QUELLO CHE SAI", "", 128, s14, 31 },
+    { "EROGATORE", "PREMI IL PULSANTE", "RIPREMI PER RICHIAMARE LA PALLA", 118, s15, 31 },
+    { "RAMPA", "DISEGNA UN TRIANGOLO", "E FALLA ROTOLARE", 116, s16, 31 },
+    { "STANZA BIANCA", "QUI NON SI DISEGNA", "USA QUELLO CHE TROVI", 124, s17, 31 },
+    { "CRONOMETRO", "PRIMA PREPARA", "LA BARRA GIALLA E' IL TEMPO", 124, s18, 31 },
+    { "CORRENTE", "L'ARIA SOLLEVA", "MA NON IL METALLO", 124, s19, 31 },
+    { "FINESTRE", "SI DISEGNA SOLO", "FUORI DAL VIOLA", 118, s20, 31 },
+    { "PALLINA", "METTI LA SPONDA", "POI PREMI", 112, s21, 31 },
+    { "GALLERIA", "IL VENTO TI PORTA", "O TI FERMA", 124, s22, 31 },
+    { "SCORTA", "ACCOMPAGNA LA PALLA", "LO SCANNER NON LA CANCELLA", 118, s23, 31 },
+    { "A CATENA", "NON FERMARTI", "OGNI PULSANTE ACCENDE IL PROSSIMO", 124, s24, 31 },
+    { "TORRE", "NON GUARDARE GIU'", "", 124, s25, 31 },
+    { "BILIARDO", "IN BUCA", "LA PALLA CONDUCE", 112, s26, 31 },
+    { "CONTRAPPESO", "CORRI SULLA LEVA", "IL PESO ARRIVA POCO DOPO", 108, s27, 31 },
+    { "ASSEDIO", "SCEGLI DOVE FERMARTI", "", 116, s28, 31 },
+    { "BLACKOUT", "UN SOLO MATERIALE", "DIVERSO IN OGNI STANZA", 116, s29, 31 },
+    { "ORIGINE", "L'ULTIMO SETTORE", "", 128, s30, 31 },
 };
 const int level_count = sizeof levels / sizeof *levels;

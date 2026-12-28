@@ -10,11 +10,11 @@ int main(void)
     srand(5);
     for (int s = 0, x = 0, y = 0; s < level_count; s++) CHECK(strlen(levels[s].hint) <= 21 && strlen(levels[s].hint2) <= 42 && strlen(levels[s].name) <= 14); // entrano nello schermo
     for (int s = 0; s < level_count; s++) {
-        game_init(&g, (Progress){ .sector = s, .materials = 31, .pin = true }); hud_init();
+        game_init(&g, (Progress){ .sector = s, .materials = 31 }); hud_init();
         Input in = { 0 };
         for (int i = 0; i < 25000; i++) {
             if (i % 6 == 0) in = (Input){ .left = rand() % 4 == 0, .right = rand() % 2, .jump_held = rand() % 2, .jump_pressed = rand() % 3 == 0, .cycle = rand() % 8 == 0,
-                .pin = rand() % 60 == 0, .clear = rand() % 150 == 0, .touch = rand() % 4 != 0, .tx = rand() % 256, .ty = rand() % 192 };
+                .clear = rand() % 150 == 0, .touch = rand() % 4 != 0, .tx = rand() % 256, .ty = rand() % 192 };
             else if (in.touch) { in.tx = (in.tx + rand() % 17 - 8) & 255; in.ty = abs(in.ty + rand() % 17 - 8) % 192; }
             if (i % 3000 == 1500) { g.pos = (Vec){ FX(40 + rand() % (g.map_w * 8 - 80)), FX(30) }; }
             game_update(&g, &in);

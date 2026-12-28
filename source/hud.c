@@ -154,7 +154,7 @@ static void draw_minimap(const Game *g)
         else if (e->type == E_BUTTON) rect(x - 1, y - 2, 4, 2, e->on ? K_GREEN : K_WHITE);
         else if (e->type == E_DISPENSER) rect(x - 2, y - 1, 5, 2, K_WHITE);
         else if (e->type == E_PLATE) rect(x - 1, y - 2, 4, 2, e->on ? K_GREEN : K_DOOR);
-        else if ((e->type == E_LIBRARY || e->type == E_RAM || e->type == E_PIN) && !e->on) rect(x - 1, y - 1, 3, 3, K_GOAL);
+        else if ((e->type == E_LIBRARY || e->type == E_RAM) && !e->on) rect(x - 1, y - 1, 3, 3, K_GOAL);
     }
     rect(map_x(g, g->pos.x) - 1, map_y(g->pos.y) - 2, 3, 4, K_WHITE);
 }
@@ -164,7 +164,7 @@ static void message(const Game *g, const char **title, const char **sub, int *co
     static const char *const errors[][2] = {
         { "", "" }, { "TROPPE FORME", "SELECT CANCELLA TUTTO" }, { "MEMORIA PIENA", "TOCCA UNA FORMA PER LIBERARLA" },
         { "ZONA PROTETTA", "NON SI DISEGNA NEL VIOLA" }, { "SPAZIO INSUFFICIENTE", "" }, { "TROPPO VICINO", "" }, { "MATERIALE DISTURBATO", "QUI SERVE ALTRO" },
-        { "TRATTO TROPPO CORTO", "" }, { "FORMA SENZA PERNO", "IL PERNO REGGE SOLO LE BARRE" }, { "FORMA TROPPO SOTTILE", "" } };
+        { "TRATTO TROPPO CORTO", "" }, { "FORMA TROPPO SOTTILE", "" } };
     static const char *const libs[][2] = {
         { "GOMMA", "RIMBALZA E RIFLETTE" }, { "POLIMERO", "LEGGERO, FA DA SCUDO" }, { "METALLO", "PESA E CONDUCE" },
         { "GHIACCIO", "SI SCIOGLIE DA SOLO IN 12 SECONDI" }, { "AEROGEL", "FERMO UN SECONDO, POI SALE" } };
@@ -176,7 +176,6 @@ static void message(const Game *g, const char **title, const char **sub, int *co
     else if (g->pickup_timer) {
         *color = K_GOAL;
         if (g->pickup == E_LIBRARY) { *title = libs[g->pickup_arg][0]; *sub = libs[g->pickup_arg][1]; }
-        else if (g->pickup == E_PIN) { *title = "PERNO"; *sub = "GIU' LO ATTIVA: LA BARRA RUOTA"; }
         else { *title = "+16 MEMORIA"; *sub = memories[g->progress.sector]; }
     } else if (g->lost_timer || (g->unseen && g->deaths)) { *title = "CONNESSIONE PERSA"; *sub = "FERMO, LE DIFESE NON TI VEDONO"; *color = K_DANGER; }
     else if (g->frames < 300) { *title = lv->hint; *sub = lv->hint2; }
@@ -187,7 +186,7 @@ void hud_draw(const Game *g)
     if (menu_shown) hud_init();
     draw_minimap(g);
     if (g->deaths != last_deaths) { last_deaths = g->deaths; header(g); }
-    int material = g->material + (g->pin_tool ? 16 : 0);
+    int material = g->material;
     bool busy = false; // al massimo un pannello di testo per frame: niente picchi
     if (g->memory != last_memory || material != last_material) {
         busy = material != last_material;
@@ -195,7 +194,6 @@ void hud_draw(const Game *g)
         if (material != last_material) {
             backdrop(MEM_Y - 6, MEM_Y + 7);
             text(MEM_X, MEM_Y - 3, materials[g->material].name, 1, c);
-            if (g->pin_tool) text(MEM_X + 162, MEM_Y - 3, "PERNO", 1, K_GOAL);
         }
         last_memory = g->memory; last_material = material;
         rect(MEM_X, MEM_Y + 8, MEM_W, 10, K_FRAME);
@@ -272,10 +270,10 @@ void hud_screen(const App *a, const Game *g)
     case APP_HELP: {
         static const char *const rows[][2] = {
             { "CROCE", "MUOVITI E SALTA" }, { "PENNINO", "TRACCIA UNA FORMA" }, { "TOCCO", "CANCELLA UNA FORMA" }, { "L / R", "CAMBIA MATERIALE" },
-            { "GIU'", "PERNO: LA BARRA RUOTA" }, { "SELECT", "CANCELLA TUTTO" }, { "START", "PAUSA" }, { "X / B", "SALTA" }, { "Y / A", "MUOVITI, PER MANCINI" } };
+            { "SELECT", "CANCELLA TUTTO" }, { "START", "PAUSA" }, { "X / B", "SALTA" }, { "Y / A", "MUOVITI, PER MANCINI" } };
         backdrop(0, SCREEN_H);
         text(24, 12, "COMANDI", 2, K_WHITE);
-        for (int i = 0; i < 9; i++) { text(24, 40 + i * 16, rows[i][0], 1, K_RUBBER); text(84, 40 + i * 16, rows[i][1], 1, K_WHITE); }
+        for (int i = 0; i < 8; i++) { text(24, 44 + i * 17, rows[i][0], 1, K_RUBBER); text(84, 44 + i * 17, rows[i][1], 1, K_WHITE); }
         return;
     }
     case APP_MAP: backdrop(0, SCREEN_H); map_list(a, g); return;

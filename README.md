@@ -14,7 +14,7 @@ A physics puzzle platformer for the **Nintendo DS**. You are a netrunner breakin
 ## How it plays
 
 - **Draw anything.** An open stroke becomes a bar; a closed one becomes a circle, a box or a polygon that follows your drawing. Shapes fall, roll, stack and tip levers.
-- **Five materials.** Bouncy rubber, light polymer, heavy conductive metal, ice that melts in 12 seconds, and aerogel that floats up.
+- **Five materials.** Bouncy rubber that hangs in the air, light polymer, heavy conductive metal, ice that melts in 12 seconds, and aerogel that floats up.
 - **Memory is your ink.** Every shape uses some, and erasing it gives it all back, so you never get stuck.
 - **Fixed defences.** Turrets, lasers and scanners never chase you. Block them, crush them, or return the shot.
 - **No lives.** You restart from the last checkpoint at once.
@@ -30,7 +30,6 @@ A physics puzzle platformer for the **Nintendo DS**. You are a netrunner breakin
 | Erase a shape | Tap it |
 | Erase everything | SELECT |
 | Change material | L / R, or tap the toolbar |
-| Pin (the bar stays up and turns) | D-pad down, or tap its icon |
 | Pause | START |
 
 ## Running it

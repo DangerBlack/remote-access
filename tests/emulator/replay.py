@@ -19,6 +19,7 @@ while read('replay_frame') < length and t < length * 2 + 200:
     last = f
     if want and f >= want[0]:
         want.pop(0); images.append(e.screenshot().convert('RGB'))
+for _ in range(3): e.cycle(False) # il contatore avanza prima della logica: lascia finire l'ultimo frame
 sheet = Image.new('RGB', (264 * max(1, len(images)) - 8, 384), (32, 32, 40))
 for i, im in enumerate(images): sheet.paste(im, (i * 264, 0))
 sheet.resize((sheet.width * 3 // 2, 576), 0).save(rom + '.png')

@@ -3,7 +3,7 @@
 #include <stdio.h>
 static Game g; static int bad;
 static void check(bool ok, const char *what) { printf("  %s %s\n", ok ? "ok     " : "FALLITO", what); bad += !ok; }
-static void start(int sector) { game_init(&g, (Progress){ .sector = sector - 1, .materials = 31, .pin = true }); }
+static void start(int sector) { game_init(&g, (Progress){ .sector = sector - 1, .materials = 31 }); }
 static void idle(int n) { while (n--) game_update(&g, &(Input){ 0 }); }
 static Body *put_bar(int slot, int m, int x0, int y0, int x1, int y1, bool pinned)
 {

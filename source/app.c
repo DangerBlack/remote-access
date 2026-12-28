@@ -70,7 +70,7 @@ static void keep(App *a, const Game *g, int unlocked)
     Progress old = a->best, *b = &a->best;
     if (unlocked >= level_count) unlocked = level_count - 1;
     if (unlocked > b->unlocked) b->unlocked = unlocked;
-    b->ram |= g->progress.ram; b->materials |= g->progress.materials; b->pin |= g->progress.pin;
+    b->ram |= g->progress.ram; b->materials |= g->progress.materials;
     if (b->unlocked != old.unlocked || b->ram != old.ram) a->save = !a->test;
 }
 static bool has_progress(const App *a) { return a->best.unlocked || a->best.ram; }
