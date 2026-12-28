@@ -45,6 +45,14 @@ int main(void)
     start(2); g.material = M_RUBBER; square(192, 130, 40); idle(80); check(!g.group_on[0], "pulsante rosso: la gomma non basta");
     start(2); g.material = M_METAL; square(192, 130, 24); idle(80); check(g.group_on[0], "pulsante rosso: il metallo basta");
 
+    // Aerogel: solleva in proporzione alla grandezza, e non perde il carico per strada.
+    for (int big = 0; big < 2; big++) {
+        start(5); for (int y = 2; y < 21; y++) for (int x = 1; x < 40; x++) g.map[y][x] = T_EMPTY;
+        g.pos.x = FX(40); idle(30); g.material = M_AEROGEL; square(140, 150, big ? 34 : 14); g.material = M_METAL; pen(114, 120); pen(114, 120); pen(166, 120); pen(166, 120); idle(400);
+        int y = 0; for (int i = 0; i < MAX_BODIES; i++) if (g.world.body[i].active && g.world.body[i].owned && g.world.body[i].material == M_METAL) y = FX_INT(g.world.body[i].pos.y);
+        if (big) check(y > 0 && y < 24, "l'aerogel grande porta la barra di metallo al soffitto"); else check(y > 130, "quello piccolo non ce la fa");
+    }
+
     // Impianti
     #define AT(e, dx) (g.pos = (Vec){ g.ent[e].pos.x + FX(dx), g.ent[e].pos.y - FX(4) - FX(8) }, g.vel = (Vec){ 0, 0 })
     start(14); int free0 = 0; for (int i = 0; i < MAX_BODIES; i++) free0 += g.world.body[i].active;
@@ -64,7 +72,7 @@ int main(void)
 
     // L'icona barrata non deve mentire: se è libera, da qualche parte nell'inquadratura si può disegnare
     start(7); bool all = true; for (int c = 0; c <= g.map_w * TILE - SCREEN_W; c += 8) { g.cam_x = c; all &= !game_usable(&g, M_RUBBER) && game_usable(&g, M_METAL); } check(all, "settore 8: gomma disturbata in tutte le stanze");
-    start(5); g.cam_x = 98 * TILE - 128; check(game_usable(&g, M_RUBBER) && !game_jammed(&g, FX(98 * TILE - 20), M_RUBBER) && game_jammed(&g, FX(98 * TILE + 20), M_RUBBER), "al confine l'icona resta libera, il divieto vale solo di là");
+    start(29); g.cam_x = 41 * TILE - 128; check(game_usable(&g, M_RUBBER) && !game_jammed(&g, FX(41 * TILE - 20), M_RUBBER) && game_jammed(&g, FX(41 * TILE + 20), M_RUBBER), "al confine l'icona resta libera, il divieto vale solo di là");
     start(0); g.progress.materials = 31; g.material = M_AEROGEL; square(150, 60, 24); int up = -1; for (int i = 0; i < MAX_BODIES; i++) if (g.world.body[i].active && g.world.body[i].owned) up = i;
     check(up >= 0, "aerogel creato"); if (up >= 0) { int32_t y0 = g.world.body[up].pos.y; idle(50); int32_t y1 = g.world.body[up].pos.y; idle(60); check(y1 == y0 && g.world.body[up].pos.y < y0 - FX(10), "l'aerogel sta fermo un secondo, poi sale"); }
     start(5); g.cam_x = 98 * TILE - 128; g.pos.x = FX(98 * TILE + 20); check(!game_usable(&g, M_RUBBER) && game_usable(&g, M_METAL), "dentro l'area disturbata l'icona è barrata, solo per quel materiale");

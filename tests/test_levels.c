@@ -44,8 +44,8 @@ int main(void)
         back += g.group_on[1];
     }
     printf("  settore 17: ritorno al pulsante %d su 40\n", back); check(back == 40, "la stanza bianca non intrappola");
-    static const struct { int sector, x, y; } rooms[] = { { 8, 0, 0 }, { 27, 0, 0 }, { 24, 540, 60 }, { 17, 500, 100 } };
-    for (int r = 0; r < 4; r++) { // dopo molto tempo a caso si deve essere ancora liberi di muoversi, o tornati al checkpoint
+    static const struct { int sector, x, y; } rooms[] = { { 8, 0, 0 }, { 27, 0, 0 }, { 24, 540, 60 }, { 17, 500, 100 }, { 6, 676, 150 } };
+    for (int r = 0; r < 5; r++) { // dopo molto tempo a caso si deve essere ancora liberi di muoversi, o tornati al checkpoint
         int stuck = 0; unsigned seed = 7;
         for (int k = 0; k < 400; k++) {
             start(rooms[r].sector); if (rooms[r].x) { g.pos = (Vec){ FX(rooms[r].x), FX(rooms[r].y) }; g.checkpoint = (Vec){ FX(380), FX(160) }; }

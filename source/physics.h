@@ -32,6 +32,7 @@ typedef struct {
     // dati del gioco
     uint8_t material, hp, flash;
     bool owned, pinned;
+    uint8_t lift; // frame in cui un aerogel lo sostiene ancora, anche se il contatto salta
     int cost, timer;
     Vec home;
 } Body;

@@ -87,13 +87,13 @@ static const LevelItem s05[] = {
 static const LevelItem s06[] = {
     SHELL(128), START(4, 21), FLOOR(1, 126), LIBRARY(11, 18, M_AEROGEL),
     // Pozzo protetto: si compila solo in basso e ci si fa portare su.
-    JAM(14, 70, 1 << M_RUBBER), FILL(18, 2, 37, 16, T_READONLY), FILL(30, 6, 37, 20, T_SOLID), CHECK(34, 5),
+    JAM(14, 127, 1 << M_RUBBER), FILL(18, 2, 37, 16, T_READONLY), FILL(30, 6, 37, 20, T_SOLID), CHECK(34, 5),
     // Laser dal soffitto: solo l'aerogel resta appeso lassù a fare da scudo.
     LASER(52, 1, DOWN, 5), LASER(58, 1, DOWN, 5), LASER(64, 1, DOWN, 5), CHECK(69, 20),
-    // Pulsante su una mensola, sotto una griglia che ferma gli oggetti ma non te.
-    FILL(80, 10, 88, 10, T_SOLID), PLATE(83, 10, 3, 12, 0), DOOR(96, 2, 97, 20, 0),
+    // Contatti in alto, dove non si disegna: la barra si appoggia sulla fossa e l'aerogel, da sotto, la porta su.
+    FILL(78, 18, 81, 20, T_SOLID), FILL(87, 18, 90, 20, T_SOLID), FILL(80, 7, 88, 8, T_SOLID), FILL(77, 9, 91, 16, T_READONLY), TERMINALS(81, 9, 87, 9, 0), DOOR(96, 2, 97, 20, 0),
     // Ultimo pozzo: un altro ascensore, ma con un raggio che taglia la salita.
-    CHECK(101, 20), JAM(98, 127, 1 << M_RUBBER), FILL(114, 8, 126, 20, T_SOLID), LASER(98, 11, RIGHT, 5), GOAL(121, 7),
+    CHECK(101, 20), FILL(114, 8, 126, 20, T_SOLID), LASER(98, 11, RIGHT, 5), GOAL(121, 7),
     RAM(46, 4), END
 };
 
@@ -389,7 +389,7 @@ const Level levels[] = {
     { "METALLO", "PESA E CONDUCE", "PULSANTI ROSSI: SERVE MASSA", 128, s03, 3 },
     { "MENSOLA", "LA GOMMA STA SOSPESA", "E REGGE CIO' CHE CI APPOGGI", 128, s04, 7 },
     { "GHIACCIO", "IL TEMPO SCORRE", "IL GHIACCIO SI SCIOGLIE", 128, s05, 7 },
-    { "AEROGEL", "LEGGERO COME L'ARIA", "ASPETTA UN SECONDO, POI SALE", 128, s06, 15 },
+    { "AEROGEL", "LEGGERO MA FORTE", "PIU' E' GRANDE, PIU' SOLLEVA", 128, s06, 15 },
     { "NUCLEO", "TUTTO INSIEME", "CIO' CHE SI SCIOGLIE LASCIA ANDARE", 128, s07, 31 },
     { "CATAPULTA", "UN PESO SU UN LATO", "TU SULL'ALTRO", 112, s08, 31 },
     { "CATENA", "UN PEZZO NON BASTA", "CONTATTO DOPO CONTATTO", 128, s09, 31 },

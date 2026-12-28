@@ -308,15 +308,60 @@ static bool overlaps(const Body *b, int32_t x0, int32_t y0, int32_t x1, int32_t 
 
 static void send_home(Body *b) { b->pos = b->home; b->vel = (Vec){ 0, 0 }; b->w = 0; b->c = 1 << 20; b->s = 0; }
 
+// L'aerogel solleva ciò che ha sopra, se il peso è entro la portata: più è grande, più porta.
+// Più blocchi sotto lo stesso carico sommano la portata.
+#define LIFT_RATIO 20
+#define LIFT_SPEED V16(0.7)
+static void lift_loads(Game *g)
+{
+    World *w = &g->world;
+    uint32_t seen = 0;
+    for (int i = 0; i < MAX_BODIES; i++) {
+        #define LIFTS(k) (w->body[k].active && w->body[k].material == M_AEROGEL && w->body[k].inv_m && !w->body[k].timer)
+        if (!LIFTS(i) || seen >> i & 1) continue;
+        uint32_t group = 1u << i;
+        for (uint32_t before = 0; before != group;) {
+            before = group;
+            for (int k = 0; k < w->contacts; k++) {
+                const Contact *c = &w->contact[k];
+                if (c->b < 0 || absx(c->n.y) < FX(0.7)) continue;
+                int low = c->n.y < 0 ? c->a : c->b, high = c->n.y < 0 ? c->b : c->a; // normale da a verso b, y in giù
+                if (group >> low & 1) group |= 1u << high;
+                else if (group >> high & 1 && LIFTS(low)) group |= 1u << low;
+            }
+        }
+        seen |= group;
+        int32_t load = 0, power = 0;
+        bool stuck = false;
+        for (int k = 0; k < MAX_BODIES; k++) if (group >> k & 1) {
+            const Body *b = &w->body[k];
+            stuck |= !b->inv_m;
+            if (b->material == M_AEROGEL) power += b->mass * LIFT_RATIO; else load += b->mass;
+        }
+        for (int k = 0; k < MAX_BODIES; k++) if (group >> k & 1) w->body[k].lift = !load || stuck || load > power ? 0 : 5;
+    }
+    for (int k = 0; k < MAX_BODIES; k++) {
+        Body *b = &w->body[k];
+        if (!b->active || !b->lift) continue;
+        b->lift--;
+        b->w = b->material == M_AEROGEL ? 0 : b->w / 2; b->vel.x -= b->vel.x / 4; // col carico si sale dritti
+        if (b->material == M_AEROGEL) continue;
+        if (b->vel.y > -LIFT_SPEED * 3 / 4) b->vel.y -= V16(0.08); // appena più lento del blocco, che così resta appoggiato
+        if (b->vel.y < -LIFT_SPEED * 3 / 4) b->vel.y = -LIFT_SPEED * 3 / 4;
+        b->vel.y -= b->gravity;
+    }
+}
+
 static void update_bodies(Game *g)
 {
+    lift_loads(g);
     for (int i = 0; i < MAX_BODIES; i++) {
         Body *b = &g->world.body[i];
         if (!b->active) continue;
         if (b->flash) b->flash--;
         if (b->material == M_AEROGEL && b->timer > 0) { b->timer--; b->vel = (Vec){ 0, 0 }; b->w = 0; } // un secondo fermo, per salirci
-        else if (b->material == M_AEROGEL && b->inv_m && b->vel.y > -V16(0.7)) b->vel.y -= V16(0.08); // poi sale piano
-        if (b->material == M_AEROGEL && b->vel.y < -V16(0.7)) b->vel.y = -V16(0.7);
+        else if (b->material == M_AEROGEL && b->inv_m && b->vel.y > -LIFT_SPEED) b->vel.y -= V16(0.08); // poi sale piano
+        if (b->material == M_AEROGEL && b->vel.y < -LIFT_SPEED) b->vel.y = -LIFT_SPEED;
         if (b->material == M_ICE && b->owned && --b->timer <= 0) { remove_body(g, b); continue; }
         Vec lo, hi;
         body_bounds(b, &lo, &hi);

@@ -130,7 +130,8 @@ static void s06(void)
     jump_to(262); clear(); walk(290); hold(290, 30);
     walk(345); hold(345, 60); box(420, 100, 20, 14, 360); hold(360, 20); box(468, 100, 20, 14, 360); hold(360, 100);
     walk(440); hold(440, 10); box(516, 100, 20, 14, 440); hold(440, 100); walk(575); clear();
-    pick(M_METAL); hold(575, 20); box(676, 60, 24, 24, 575); hold(575, 60);
+    hold(590, 40); pick(M_METAL); bar(648, 138, 704, 138, 590); hold(590, 30); pick(M_AEROGEL); box(676, 157, 32, 18, 590); until(&g.group_on[0], true, 590, 400, "la barra non sale"); hold(590, 30);
+    leap(600, 625); leap(645, 700);
     walk(735); { int t = n + 200; while (X < 815) { if (n > t) fail("porta"); step(steer(830)); } } hold(835, 40); clear();
     pick(M_POLYMER); box(804, 146, 18, 40, 835); hold(835, 30); box(804, 104, 18, 40, 835); hold(835, 40);
     pick(M_AEROGEL); walk(860); hold(860, 20); box(888, 158, 36, 12, 860); hop(886); { int t = n + 300; while (Y > 56) { if (n > t) fail("secondo ascensore"); step(steer(894)); } } finish();
